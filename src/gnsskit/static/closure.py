@@ -26,15 +26,10 @@ def loop_closures(
 ) -> pd.DataFrame:
     """Misclosure of every triangle that can be formed with the baselines.
 
-    A triangle is any three points that are pairwise joined by a baseline. If a pair has
-    several baselines (repeated sessions), every combination is reported. The sides are taken
-    in the direction a -> b -> c -> a, reversing the baselines measured the other way round,
-    so the misclosure is the sum of the three vectors. It is computed in whatever Cartesian
-    frame the baselines are given in (ECEF, east-north-up, ...): rotate them beforehand.
+    A triangle is any three points that are pairwise joined by a baseline. If a pair has several baselines (repeated sessions), every combination is reported. The sides are taken in the direction a -> b -> c -> a, reversing the baselines measured the other way round, so the misclosure is the sum of the three vectors. It is computed in whatever Cartesian frame the baselines are given in (ECEF, east-north-up, ...): rotate the baseline beforehand to ENU using the ENUFrame class if needed.
 
     Args:
-        baselines: Baselines of the network, all in the same frame (`dxyz` is the vector in
-            that frame).
+        baselines: Baselines of the network, all in the same frame (`dxyz` is the vector in that frame).
         axes: Names of the three axes of that frame, used in the column names.
 
     Returns:
