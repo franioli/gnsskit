@@ -6,28 +6,11 @@ import pytest
 from gnsskit.rinex import (
     find_rinex_obs,
     obs_summary,
-    plot_visibility,
     read_obs_types,
     read_visibility,
     satellite_stats,
     signal_stats,
 )
-
-
-@pytest.fixture
-def rnx(tmp_path: Path) -> Path:
-    """3 epochs at 1 s, a 4 s gap, an event record and a blank satellite record."""
-    f = tmp_path / "o.26O"
-    f.write_text(
-        "TEST                                                        MARKER NAME\n"
-        "                                                            END OF HEADER\n"
-        "> 2026 11 04 09 00  0.0000000  0  2\nG01  1.0\nR02  2.0\n"
-        "> 2026 11 04 09 00  1.0000000  0  2\nG01  1.0\nE03  3.0\n"
-        "> 2026 11 04 09 00  1.5000000  3  1\nCOMMENT\n"
-        "> 2026 11 04 09 00  2.0000000  0  2\nG01  1.0\nG02\n"
-        "> 2026 11 04 09 00  6.0000000  0  1\nG01  1.0\n"
-    )
-    return f
 
 
 def test_read_visibility(rnx: Path) -> None:
@@ -48,7 +31,10 @@ def test_marker_names_from_header_and_site_occupation(tmp_path: Path) -> None:
     )
     vis = read_visibility(f)
     assert vis.attrs["marker"] == "AUTO_0001" and vis.attrs["n_events"] == 1
-    assert vis.attrs["markers"] == [(None, "AUTO_0001"), (pd.Timestamp("2026-11-04 09:00:05"), "A3")]
+    assert vis.attrs["markers"] == [
+        (None, "AUTO_0001"),
+        (pd.Timestamp("2026-11-04 09:00:05"), "A3"),
+    ]
     assert len(vis) == 2 and obs_summary(f)["markers"] == ["AUTO_0001", "A3"]
 
 
@@ -59,30 +45,6 @@ def test_obs_summary(rnx: Path) -> None:
         s["n_gaps"] == 1 and s["max_gap_s"] == 4 and s["first"] == pd.Timestamp("2026-11-04 09:00")
     )
     assert s["n_sats"] == {"G": 1, "R": 1, "E": 1}
-
-
-def test_plot_visibility(rnx: Path, tmp_path: Path) -> None:
-    pytest.importorskip("matplotlib")
-    out = tmp_path / "vis.png"
-    plot_visibility([rnx, rnx], out)
-    assert out.stat().st_size > 0
-
-
-def test_plot_visibility_window_and_common_axis(rnx: Path, tmp_path: Path) -> None:
-    pytest.importorskip("matplotlib")
-    import matplotlib.dates as mdates
-
-    late = tmp_path / "late.26O"  # same data shifted by 1 h
-    late.write_text(rnx.read_text().replace("> 2026 11 04 09", "> 2026 11 04 10"))
-    t0, t1 = pd.Timestamp("2026-11-04 09:00:00"), pd.Timestamp("2026-11-04 10:00:06")
-    common = plot_visibility([rnx, late]).axes
-    assert common[0].get_xlim() == common[1].get_xlim()  # both span 09:00:00 - 10:00:06
-    assert common[0].get_xlim() == pytest.approx(mdates.date2num([t0, t1]))
-    own = plot_visibility([rnx, late], common_xlim=False).axes
-    assert own[0].get_xlim()[1] == pytest.approx(mdates.date2num(t0 + pd.Timedelta(seconds=6)))
-    window = plot_visibility([rnx, late], start=t0 + pd.Timedelta(seconds=1), end=t0 + pd.Timedelta(seconds=2))
-    assert "09:00:01 - 09:00:02" in window.axes[0].get_title()
-    assert "no data" in window.axes[1].get_title()
 
 
 @pytest.fixture
@@ -127,7 +89,9 @@ def test_satellite_stats(rnx_obs: Path) -> None:
 
 def test_signal_stats(rnx_obs: Path) -> None:
     st = signal_stats(rnx_obs)
-    assert st.loc[("G", "C1C"), "n_obs"] == 3 and st.loc[("G", "C1C"), "completeness"] == pytest.approx(3 / 4)
+    assert st.loc[("G", "C1C"), "n_obs"] == 3 and st.loc[
+        ("G", "C1C"), "completeness"
+    ] == pytest.approx(3 / 4)
     assert st.loc[("G", "S1C"), "completeness"] == 1.0
     assert st.loc[("G", "S1C"), "mean_snr"] == pytest.approx((40 + 50 + 30 + 60) / 4)
     assert pd.isna(st.loc[("G", "C1C"), "mean_snr"]) and st.loc[("R", "C1C"), "completeness"] == 1.0

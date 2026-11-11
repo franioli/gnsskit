@@ -1,21 +1,17 @@
-"""RINEX 3 observation files: header and time span, trimming, quality inspection."""
+"""RINEX 3 observation files: header and time span, trimming, quality inspection, occupations."""
 
 from __future__ import annotations
 
 import re
 import shutil
 import subprocess
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 import numpy as np
 import pandas as pd
 
 from .refsys import GRS80, Ellipsoid, ecef_to_llh
-
-if TYPE_CHECKING:
-    from matplotlib.figure import Figure
 
 SYSTEMS = "GRECJSI"  # RINEX satellite system letters
 OBS_SUFFIX = re.compile(r"\.(\d\d[oO]|obs)$")  # observation files: .26O, .26o, .obs
@@ -73,6 +69,44 @@ def rinex_span(obs: Path | str) -> tuple[pd.Timestamp, pd.Timestamp]:
     return first, last
 
 
+def _header_position(obs: Path | str) -> tuple[tuple[float, float, float] | None, float]:
+    """APPROX POSITION XYZ (None if missing or zero) and vertical ANTENNA: DELTA H of a header."""
+    xyz, dh = None, 0.0
+    with Path(obs).open() as f:
+        for line in f:
+            if "APPROX POSITION XYZ" in line:
+                xyz = tuple(map(float, line[:42].split()))
+            elif "ANTENNA: DELTA H/E/N" in line:
+                dh = float(line[:14])
+            elif "END OF HEADER" in line:
+                break
+    if xyz is None or xyz == (0.0, 0.0, 0.0):
+        return None, dh
+    return xyz, dh
+
+
+def header_xyz(obs: Path | str) -> np.ndarray:
+    """Approximate position from the RINEX header (`APPROX POSITION XYZ`), ECEF [m].
+
+    This is the receiver's own estimate, usually a few metres off, and some receivers keep
+    the position of the previous point (see `flag_stale_headers`). The antenna height is
+    not added.
+
+    Args:
+        obs: RINEX observation file.
+
+    Returns:
+        (3,) ECEF coordinates [m].
+
+    Raises:
+        ValueError: If there is no valid (non-zero) APPROX POSITION XYZ.
+    """
+    xyz, _ = _header_position(obs)
+    if xyz is None:
+        raise ValueError(f"no valid APPROX POSITION XYZ in {obs}")
+    return np.array(xyz)
+
+
 def header_llh(obs: Path | str, ellipsoid: Ellipsoid = GRS80) -> tuple[float, float, float]:
     """Antenna position from the RINEX header, as geodetic lat, lon and ellipsoidal height.
 
@@ -88,16 +122,8 @@ def header_llh(obs: Path | str, ellipsoid: Ellipsoid = GRS80) -> tuple[float, fl
     Raises:
         ValueError: If there is no valid (non-zero) APPROX POSITION XYZ.
     """
-    xyz, dh = None, 0.0
-    with Path(obs).open() as f:
-        for line in f:
-            if "APPROX POSITION XYZ" in line:
-                xyz = tuple(map(float, line[:42].split()))
-            elif "ANTENNA: DELTA H/E/N" in line:
-                dh = float(line[:14])
-            elif "END OF HEADER" in line:
-                break
-    if xyz is None or xyz == (0.0, 0.0, 0.0):
+    xyz, dh = _header_position(obs)
+    if xyz is None:
         raise ValueError(f"no valid APPROX POSITION XYZ in {obs}")
     lat, lon, h = ecef_to_llh(xyz[0], xyz[1], xyz[2], ellipsoid)
     return float(lat), float(lon), float(h) + dh
@@ -440,121 +466,168 @@ def signal_stats(obs: Path | str) -> pd.DataFrame:
 
 
 # =============================================================================
-# Plots
+# Occupations: who observed where and when
 # =============================================================================
 
+OCCUPATION_COLUMNS = ["file", "point", "receiver", "session", "first", "last", "x", "y", "z"]
 
-def plot_visibility(
+
+def _header_receiver(obs: Path | str) -> str | None:
+    """Receiver type from `REC # / TYPE / VERS` (None if blank)."""
+    with Path(obs).open() as f:
+        for line in f:
+            if "REC # / TYPE / VERS" in line[60:]:
+                return line[20:40].strip() or None
+            if "END OF HEADER" in line:
+                break
+    return None
+
+
+def read_occupations(
     obs_files: Sequence[Path | str],
-    out: Path | str | None = None,
-    dpi: int = 150,
-    start: pd.Timestamp | None = None,
-    end: pd.Timestamp | None = None,
-    common_xlim: bool = True,
-) -> Figure:
-    """Satellite visibility plot (as in RTKPLOT), one panel per observation file.
+    name_pattern: str | re.Pattern[str] | None = None,
+    meta: Mapping[str, Mapping[str, object]] | None = None,
+    positions: Mapping[str, Sequence[float]] | None = None,
+) -> pd.DataFrame:
+    r"""Table of the occupations of a survey: point, receiver, session, time span and position.
 
-    Needs matplotlib. Colours: GPS blue, GLONASS red, Galileo green, BeiDou orange.
+    One row per observation file, or more if a file holds several site occupations (two or
+    more site-occupation events in the data, as in stop-and-go surveys): it is split at the
+    events and each part takes the event's marker name as point.
+
+    Each field comes from the first source that has it:
+
+    - point: `meta`, then the `point` group of `name_pattern`, then the marker name typed
+      on site (an event in the data, as written by Leica receivers), then the header
+      MARKER NAME;
+    - receiver: `meta`, then the `receiver` group of `name_pattern`, then the header
+      `REC # / TYPE / VERS`;
+    - session: `meta`, then the `session` group of `name_pattern`, else missing (see
+      `sessions_from_overlap` to derive sessions from the times);
+    - position: `positions[point]`, else the header APPROX POSITION XYZ (NaN if missing).
+
+    Other named groups of `name_pattern` and other `meta` keys become extra columns. The
+    table can be edited (e.g. to fix a point name) before it is plotted with
+    `gnsskit.plot.plot_occupations`.
 
     Args:
         obs_files: RINEX 3 observation files.
-        out: If given, the figure is also saved to this path.
-        dpi: Resolution of the saved figure.
-        start: Plot only from this time on, in the time system of the files (GPST).
-            None for the start of the data.
-        end: Plot only up to this time, same time system. None for the end of the data.
-        common_xlim: Give all the panels the same time axis, from the first to the last epoch
-            of all the files (within `start`/`end`), so that the common windows line up.
-            If False each panel spans its own data.
+        name_pattern: Regular expression searched in the file names, with named groups
+            among `point`, `receiver`, `session` (and any other), e.g.
+            `r"g(?P<group>\d+)_(?P<session>s\d+)_(?P<point>[^_]+)_(?P<receiver>[^.]+)"`.
+            Files that do not match keep the other sources.
+        meta: Field book: file name -> {"point": ..., "receiver": ..., "session": ..., ...}.
+        positions: Better coordinates of the points (e.g. adjusted): point -> ECEF [m].
 
     Returns:
-        The matplotlib figure.
+        DataFrame with columns file, point, receiver, session, first, last (epochs as in
+        the files, GPST), x, y, z (ECEF [m]) and the extra columns, sorted by first epoch.
     """
-    try:
-        import matplotlib.dates as mdates
-        from matplotlib.figure import Figure
-        from matplotlib.lines import Line2D
-    except ImportError as e:  # pragma: no cover
-        raise ImportError("plot_visibility needs matplotlib: pip install 'gnsskit[plot]'") from e
-
-    visibility = []
+    pattern = re.compile(name_pattern) if isinstance(name_pattern, str) else name_pattern
+    rows = []
     for path in obs_files:
+        path = Path(path)
         vis = read_visibility(path)
-        keep = pd.Series(True, index=vis.index)
-        if start is not None:
-            keep &= vis.t >= start
-        if end is not None:
-            keep &= vis.t <= end
-        visibility.append(vis[keep])
-
-    def xlim(times: pd.Series) -> tuple[pd.Timestamp, pd.Timestamp] | None:
-        """Axis range: `start`/`end` if given, else the first and last epoch."""
-        if times.empty and (start is None or end is None):
-            return None
-        lo = start if start is not None else times.min()
-        hi = end if end is not None else times.max()
-        return lo, hi
-
-    common = xlim(pd.concat([v.t for v in visibility])) if common_xlim else None
-
-    colors = {"G": "tab:blue", "R": "tab:red", "E": "tab:green", "C": "tab:orange",
-              "J": "tab:purple", "S": "tab:gray", "I": "tab:brown"}  # fmt: skip
-    names = {"G": "GPS", "R": "GLONASS", "E": "Galileo", "C": "BeiDou", "J": "QZSS",
-             "S": "SBAS", "I": "NavIC"}  # fmt: skip
-    fig = Figure(figsize=(12, 3.5 * len(obs_files)))  # no pyplot: no GUI backend needed
-    axes = fig.subplots(len(obs_files), 1, squeeze=False)
-    for ax, path, vis in zip(axes[:, 0], obs_files, visibility):
-        sats = sorted(vis.sat.unique())
-        for i, sat in enumerate(sats):
-            t = vis.t[vis.sat == sat]
-            ax.plot(t, [i] * len(t), "|", ms=3, color=colors[sat[0]])
-        ax.set_yticks(range(len(sats)), sats, fontsize=5)
-        limits = common if common_xlim else xlim(vis.t)
-        if limits is not None and limits[0] < limits[1]:
-            ax.set_xlim(*limits)
-        ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
-        ax.set_xlabel("GPST", fontsize=7, loc="right")
-        span = f"{vis.t.min():%H:%M:%S} - {vis.t.max():%H:%M:%S}" if len(vis) else "no data"
-        site = ", ".join(name for _, name in vis.attrs["markers"]) or vis.attrs["marker"]
-        ax.set_title(f"{Path(path).name} [{site}]  {span}  ({len(sats)} sats)", fontsize=9)
-        for t0, name in vis.attrs["markers"]:  # new site occupations inside the data
-            if t0 is not None and (limits is None or limits[0] <= t0 <= limits[1]):
-                ax.axvline(t0, color="k", ls="--", lw=1)
-                ax.annotate(name, (t0, 1), xycoords=("data", "axes fraction"), xytext=(3, -3),
-                            textcoords="offset points", va="top", fontsize=7, weight="bold")  # fmt: skip
-        ax.grid(alpha=0.3)
         if vis.empty:
             continue
-        ax.axvspan(vis.t.min(), vis.t.max(), color="0.5", alpha=0.08, lw=0)  # file span
+        info: dict[str, object] = {}
+        m = pattern.search(path.name) if pattern is not None else None
+        if m is not None:
+            info.update({k: v for k, v in m.groupdict().items() if v is not None})
+        if meta is not None:
+            info.update(meta.get(path.name, {}))
+        info.setdefault("receiver", _header_receiver(path))
+        xyz, _ = _header_position(path)
 
-        # satellites tracked per epoch, on a right-hand axis
-        n_sats = vis.groupby("t").size()
-        ax_n = ax.twinx()
-        ax_n.plot(n_sats.index, n_sats.to_numpy(), color="k", lw=0.8, alpha=0.6)
-        ax_n.set_ylim(0, 1.15 * n_sats.max())
-        ax_n.set_ylabel("sats per epoch", fontsize=7)
-        ax_n.tick_params(labelsize=6)
+        # site occupations inside the data: split the file if there are two or more
+        events = [(t, name) for t, name in vis.attrs["markers"] if t is not None]
+        if len(events) >= 2:
+            starts = [vis.t.min()] + [t for t, _ in events]
+            names = [info.get("point", vis.attrs["marker"])] + [name for _, name in events]
+            ends = [t for t, _ in events] + [vis.t.max() + pd.Timedelta(seconds=1)]
+            parts = [(n, vis.t[(vis.t >= a) & (vis.t < b)]) for n, a, b in zip(names, starts, ends)]
+            parts = [(n, t) for n, t in parts if len(t)]
+        else:
+            point = info.get("point", events[0][1] if events else vis.attrs["marker"])
+            parts = [(point, vis.t)]
 
-        # sampling and tracking of the plotted window
-        epochs = n_sats.index.to_series()
-        step = epochs.diff().dt.total_seconds()
-        interval = step.median() if len(epochs) > 1 else float("nan")
-        gaps = int((step > 1.5 * interval).sum()) if len(epochs) > 1 else 0
-        per_sys = " ".join(
-            f"{s}{sum(x[0] == s for x in sats)}" for s in sorted({x[0] for x in sats})
-        )
-        info = (
-            f"interval {interval:g} s, {len(epochs)} epochs, {gaps} gaps\n"
-            f"sats {per_sys}, per epoch {n_sats.min()}-{n_sats.max()} (mean {n_sats.mean():.1f})"
-        )
-        ax.text(0.005, 0.98, info, transform=ax.transAxes, va="top", ha="left", fontsize=6,
-                bbox={"boxstyle": "round", "fc": "white", "ec": "0.7", "alpha": 0.85})  # fmt: skip
+        for point, t in parts:
+            row = {**info, "file": path.name, "point": point, "first": t.min(), "last": t.max()}
+            pos = positions.get(point) if positions is not None else None
+            x, y, z = pos if pos is not None else xyz if xyz is not None else (np.nan,) * 3
+            rows.append({**row, "x": float(x), "y": float(y), "z": float(z)})
 
-    used = sorted({s[0] for v in visibility for s in v.sat.unique()}, key=list(colors).index)
-    handles = [Line2D([], [], color=colors[s], lw=3, label=names[s]) for s in used]
-    handles.append(Line2D([], [], color="k", lw=0.8, alpha=0.6, label="sats per epoch"))
-    fig.legend(handles=handles, loc="upper center", ncol=len(handles), fontsize=8, frameon=False)
-    fig.tight_layout(rect=(0, 0, 1, 1 - 0.25 / fig.get_figheight()))
-    if out is not None:
-        fig.savefig(out, dpi=dpi)
-    return fig
+    table = pd.DataFrame(rows)
+    for c in OCCUPATION_COLUMNS:
+        if c not in table:
+            table[c] = None
+    extra = [c for c in table.columns if c not in OCCUPATION_COLUMNS]
+    table = table[OCCUPATION_COLUMNS + extra]
+    return table.sort_values("first", kind="stable").reset_index(drop=True)
+
+
+def sessions_from_overlap(occupations: pd.DataFrame, min_overlap: float = 300.0) -> pd.Series:
+    """Number the observing windows of a survey from the times of its occupations.
+
+    Two occupations belong to the same window if they overlap by at least `min_overlap`
+    seconds, also through others (connected groups). Windows are numbered 1, 2, ... in time
+    order. With a single receiver every occupation is its own window.
+
+    Args:
+        occupations: Table with `first` and `last` (e.g. from `read_occupations`).
+        min_overlap: Minimum common time [s] of two occupations observed together.
+
+    Returns:
+        Window number of each occupation (same index as the table).
+    """
+    first, last = occupations["first"], occupations["last"]
+    idx = list(occupations.index)
+    parent = {i: i for i in idx}
+
+    def root(i: object) -> object:
+        while parent[i] != i:
+            i = parent[i]
+        return i
+
+    for a in range(len(idx)):
+        for b in range(a + 1, len(idx)):
+            i, j = idx[a], idx[b]
+            common = (min(last[i], last[j]) - max(first[i], first[j])).total_seconds()
+            if common >= min_overlap:
+                parent[root(i)] = root(j)
+    start = {}
+    for i in idx:  # window start = its earliest occupation
+        r = root(i)
+        start[r] = min(start.get(r, first[i]), first[i])
+    number = {r: k + 1 for k, r in enumerate(sorted(start, key=start.get))}
+    return pd.Series([number[root(i)] for i in idx], index=occupations.index, name="window")
+
+
+def flag_stale_headers(occupations: pd.DataFrame, tol: float = 15.0) -> pd.Series:
+    """Occupations whose header position is that of another point.
+
+    Some receivers do not update `APPROX POSITION XYZ` when moved: the file of point B then
+    holds the position of the previous point A. An occupation is flagged if it is more than
+    `tol` metres from the median position of its own point and within `tol` of the median
+    of another point. A point occupied only with a stale header cannot be detected.
+
+    Args:
+        occupations: Table with `point`, `x`, `y`, `z` (e.g. from `read_occupations`).
+        tol: Distance [m] within which two positions are the same place.
+
+    Returns:
+        The name of the point whose position the header holds, or None (same index).
+    """
+    xyz = occupations[["x", "y", "z"]].to_numpy(float)
+    medians = {
+        p: np.nanmedian(xyz[(occupations["point"] == p).to_numpy()], axis=0)
+        for p in occupations["point"].dropna().unique()
+    }
+    flags = []
+    for k, p in enumerate(occupations["point"]):
+        flag = None
+        if p in medians and np.linalg.norm(xyz[k] - medians[p]) > tol:
+            near = [q for q, c in medians.items() if q != p and np.linalg.norm(xyz[k] - c) <= tol]
+            flag = near[0] if near else None
+        flags.append(flag)
+    return pd.Series(flags, index=occupations.index, name="stale_header")

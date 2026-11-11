@@ -3,6 +3,7 @@
 from importlib.metadata import version
 
 from .kinematic import interpolate
+from .plot import plot_baselines, plot_occupations, plot_pos, plot_visibility
 from .refsys import (
     GPS_EPOCH,
     GPST_UTC_OFFSET_S,
@@ -16,12 +17,15 @@ from .refsys import (
 )
 from .rinex import (
     find_rinex_obs,
+    flag_stale_headers,
     header_llh,
+    header_xyz,
     obs_summary,
-    plot_visibility,
+    read_occupations,
     read_visibility,
     rinex_span,
     satellite_stats,
+    sessions_from_overlap,
     signal_stats,
     trim_rinex,
 )
@@ -54,21 +58,28 @@ __all__ = [
     "df_to_baselines",
     "enu_diff",
     "find_rinex_obs",
+    "flag_stale_headers",
     "gpst_to_local",
     "header_llh",
+    "header_xyz",
     "interpolate",
     "loop_closures",
     "navsys_mask",
     "obs_summary",
+    "plot_baselines",
+    "plot_occupations",
+    "plot_pos",
     "plot_visibility",
     "process_baseline",
     "read_header",
+    "read_occupations",
     "read_pos",
     "read_ref_pos",
     "read_visibility",
     "rinex_span",
     "run_rnx2rtkp",
     "satellite_stats",
+    "sessions_from_overlap",
     "signal_stats",
     "solve_static",
     "trim_rinex",
