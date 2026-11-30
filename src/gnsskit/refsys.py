@@ -55,6 +55,31 @@ def gpst_to_local(t: T, tz: str = "Europe/Rome", leap_s: int = GPST_UTC_OFFSET_S
     return utc.tz_localize("UTC").tz_convert(tz).tz_localize(None)
 
 
+def to_gpst(t: str | pd.Timestamp, time: str = "gpst", tz: str = "Europe/Rome") -> pd.Timestamp:
+    """Parse a time given in GPST, UTC or local civil time and return it in GPST.
+
+    Args:
+        t: Time as a string or timestamp, naive.
+        time: Time system of `t`: "gpst", "utc" or "local".
+        tz: IANA time zone of "local" (daylight saving time is applied).
+
+    Returns:
+        The naive GPST timestamp.
+
+    Raises:
+        ValueError: If `time` is not one of the above, or a local time is ambiguous or does
+            not exist (daylight saving time change).
+    """
+    ts = pd.Timestamp(t)
+    if time == "gpst":
+        return ts
+    if time == "local":
+        ts = ts.tz_localize(tz).tz_convert("UTC").tz_localize(None)
+    elif time != "utc":
+        raise ValueError(f"time must be 'gpst', 'utc' or 'local', not {time!r}")
+    return utc_to_gpst(ts)
+
+
 def gps_seconds(t: pd.Timestamp | pd.Series) -> float | pd.Series:
     """Seconds since the GPS epoch (1980-01-06), which avoids week roll-over problems.
 

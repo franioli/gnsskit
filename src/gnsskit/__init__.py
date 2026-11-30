@@ -14,6 +14,7 @@ from .refsys import (
     ENUFrame,
     enu_diff,
     gpst_to_local,
+    to_gpst,
     utc_to_gpst,
 )
 from .rinex import (
@@ -83,6 +84,7 @@ __all__ = [
     "sessions_from_overlap",
     "signal_stats",
     "solve_static",
+    "to_gpst",
     "trim_rinex",
     "utc_to_gpst",
     "write_move3",

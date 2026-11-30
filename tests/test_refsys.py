@@ -4,7 +4,7 @@ import pytest
 from pyproj import Transformer
 
 from gnsskit import refsys
-from gnsskit.refsys import GPS_EPOCH, gps_seconds, gpst_to_local, utc_to_gpst
+from gnsskit.refsys import GPS_EPOCH, gps_seconds, gpst_to_local, to_gpst, utc_to_gpst
 
 P063604 = (4428814.9484, 859166.7316, 4493637.0158)
 
@@ -58,8 +58,21 @@ def test_gpst_to_local_follows_daylight_saving() -> None:
     assert gpst_to_local(winter) == pd.Timestamp("2026-11-04 10:49:44")  # CET, UTC+1
     assert gpst_to_local(summer) == pd.Timestamp("2026-07-01 14:00:00")  # CEST, UTC+2
     both = gpst_to_local(pd.Series([winter, summer]))
-    assert both.tolist() == [pd.Timestamp("2026-11-04 10:49:44"), pd.Timestamp("2026-07-01 14:00:00")]
+    assert both.tolist() == [
+        pd.Timestamp("2026-11-04 10:49:44"),
+        pd.Timestamp("2026-07-01 14:00:00"),
+    ]
     assert utc_to_gpst(gpst_to_local(winter, "UTC", 0)) == winter + pd.Timedelta(seconds=18)
+
+
+def test_to_gpst_inverts_gpst_to_local() -> None:
+    gpst = pd.Timestamp("2026-11-04 09:50:02")
+    local = gpst_to_local(gpst)
+    assert to_gpst(str(local), "local") == gpst
+    assert to_gpst("2026-11-04 09:49:44", "utc") == gpst
+    assert to_gpst("2026-11-04 09:50:02") == gpst
+    with pytest.raises(ValueError):
+        to_gpst("2026-11-04 09:50:02", "tai")
 
 
 def test_enu_frame_points_vectors_and_covariances() -> None:
@@ -71,7 +84,9 @@ def test_enu_frame_points_vectors_and_covariances() -> None:
     lat, lon, h = frame.enu_to_llh(frame.to_enu(pts))
     assert np.allclose(refsys.llh_to_ecef(lat, lon, h), pts, atol=1e-6)
     # a vector is only rotated: the difference of two transformed points
-    assert np.allclose(frame.vector_to_enu(pts[1] - pts[0]), frame.to_enu(pts[1]) - frame.to_enu(pts[0]))
+    assert np.allclose(
+        frame.vector_to_enu(pts[1] - pts[0]), frame.to_enu(pts[1]) - frame.to_enu(pts[0])
+    )
     cov = np.array([[4.0, 1.0, 2.0], [1.0, 3.0, 0.5], [2.0, 0.5, 5.0]])
     assert np.allclose(frame.cov_to_ecef(frame.cov_to_enu(cov)), cov)
     assert np.trace(frame.cov_to_enu(cov)) == pytest.approx(np.trace(cov))  # rotation invariant
