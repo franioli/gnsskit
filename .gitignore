@@ -1,7 +1,73 @@
+# Python bytecode and extension modules
 __pycache__/
-.venv/
+*.py[cod]
+*$py.class
+
+# Native extensions
+*.so
+
+# Packaging and build artifacts
+build/
+develop-eggs/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
 dist/
+
+# Installer and environment artifacts
+pip-wheel-metadata/
+pip-log.txt
+.Python
+.agents/
+.aws/
+.codex/
+.github/
+.env
+.venv/
+env/
+venv/
+ENV/
+.mypy_cache/
+.dmypy.json
 .pytest_cache/
+.ruff_cache/
+
+# Test, coverage, and type-checker output
+.tox/
+.nox/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+nosetests.xml
+pytestdebug.log
+junit.xml
+.hypothesis/
+.pyre/
+.pytype/
+
+# Jupyter and documentation build output
+.ipynb_checkpoints/
+docs/_build/
+
+# Local secrets and editor state
+.env.*
+!.env.example
+!.env.sample
+.spyderproject
+.spyproject
+.ropeproject/
 example/network/baselines/
 example/_tmp
 *output/
