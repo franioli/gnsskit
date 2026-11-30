@@ -26,6 +26,9 @@ network = ["scipy", "pyproj"]
 plot = ["matplotlib"]
 all = ["scipy", "pyproj", "matplotlib"]  # every extra above
 
+[project.scripts]
+gnsskit-move3 = "gnsskit.export.move3:main"
+
 [project.urls]
 Repository = "https://github.com/franioli/gnsskit"
 Issues = "https://github.com/franioli/gnsskit/issues"

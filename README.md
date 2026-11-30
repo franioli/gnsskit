@@ -104,6 +104,15 @@ plot_baselines(baselines, "network.png", fixed={"mil": (4421979.92, 718518.37, 4
 plot_pos("rover.pos", "rover.png")  # static or kinematic, llh / xyz / enu
 ```
 
+Export baselines to MOVE3 (native project or StarNet file, no extra dependencies; see
+[docs/move3.md](https://github.com/franioli/gnsskit/blob/main/docs/move3.md)):
+
+```python
+from gnsskit import write_move3
+
+write_move3("baselines.csv", "move3/", "myproject", origin=("MIL3", 4421979.92, 718518.37, 4524921.24))
+```
+
 See [example/](https://github.com/franioli/gnsskit/tree/main/example) for complete static, kinematic and network adjustment examples.
 
 ## Contributing

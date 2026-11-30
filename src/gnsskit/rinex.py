@@ -134,12 +134,29 @@ def header_llh(obs: Path | str, ellipsoid: Ellipsoid = GRS80) -> tuple[float, fl
 # =============================================================================
 
 
+def _filter_header(header: list[str], systems: str | None) -> list[str]:
+    """Drop the stale satellite statistics and the `SYS / ...` records of removed systems."""
+    out = []
+    system = ""  # system of the last `SYS /` record: continuation lines start with a blank
+    for line in header:
+        label = line[60:].strip()
+        if label in ("# OF SATELLITES", "PRN / # OF OBS"):
+            continue
+        if systems is not None and label.startswith("SYS /"):
+            system = line[0] if line[0] != " " else system
+            if system not in systems:
+                continue
+        out.append(line)
+    return out
+
+
 def _convbin_trim(
     src: Path,
     dst: Path,
     start: pd.Timestamp | None,
     end: pd.Timestamp | None,
     interval: float | None,
+    systems: str | None = None,
 ) -> bool:
     """Trim with RTKLIB `convbin`; False if it is not installed or fails."""
     exe = shutil.which("convbin")
@@ -148,6 +165,9 @@ def _convbin_trim(
     with src.open() as f:
         version = f.readline()[:9].strip()
     cmd = [exe, "-r", "rinex", "-v", version, "-od", "-os"]  # keep Doppler and SNR
+    for s in SYSTEMS if systems is not None else "":
+        if s not in systems:
+            cmd += ["-y", s]  # exclude system
     if end is not None:
         # convbin excludes the epoch at -te, and truncates it
         end += pd.Timedelta(seconds=1)
@@ -175,12 +195,14 @@ def trim_rinex(
     interval: float | None = None,
     use_convbin: bool = False,
     marker: str | None = None,
+    systems: str | None = None,
 ) -> Path:
-    """Write a RINEX 3 observation file trimmed to [start, end] and decimated.
+    """Write a RINEX 3 observation file trimmed to [start, end], decimated and filtered.
 
     The pure-Python path drops event records without a timestamp, updates the `INTERVAL`,
-    `TIME OF FIRST OBS` and `TIME OF LAST OBS` header lines and copies the rest of the
-    header unchanged. RTKLIB `convbin` writes its own header instead, drops QZSS, and
+    `TIME OF FIRST OBS` and `TIME OF LAST OBS` header lines, drops the optional
+    `# OF SATELLITES` and `PRN / # OF OBS` records (no longer valid) and copies the rest of
+    the header unchanged. RTKLIB `convbin` writes its own header instead, drops QZSS, and
     excludes the epoch at `end`; it is run with `end` + 1 s, so with data above 1 Hz and no
     `interval` it may keep epochs up to 1 s after `end`.
 
@@ -195,6 +217,9 @@ def trim_rinex(
             Python implementation if it is missing or fails.
         marker: New `MARKER NAME` for the header. None keeps the original. Ignored by
             `convbin`, which writes its own header.
+        systems: Satellite systems to keep, e.g. "GRE" (letters of `SYSTEMS`). None keeps
+            all. The other systems are removed from the observations and from the
+            `SYS / ...` header records, and the satellite count of each epoch is updated.
 
     Returns:
         The output path.
@@ -202,13 +227,22 @@ def trim_rinex(
     Raises:
         ValueError: If no epoch is kept.
     """
-    if use_convbin and _convbin_trim(Path(src), Path(dst), start, end, interval):
+    if use_convbin and _convbin_trim(Path(src), Path(dst), start, end, interval, systems):
         return Path(dst)
     step_ms = None if interval is None else round(interval * 1000)
     header: list[str] = []
     body: list[str] = []
     epochs: list[pd.Timestamp] = []
     keep = False
+    epoch_line = -1  # index in body of the current observation epoch record, -1 if none
+    nsat = 0
+
+    def close_epoch() -> None:
+        # RINEX 3 epoch record: number of satellites in columns 33-35
+        if epoch_line >= 0:
+            rec = body[epoch_line]
+            body[epoch_line] = f"{rec[:32]}{nsat:3d}{rec[35:]}"
+
     with Path(src).open() as f:
         in_header = True
         for line in f:
@@ -217,6 +251,9 @@ def trim_rinex(
                 in_header = "END OF HEADER" not in line
                 continue
             if line.startswith(">"):
+                if systems is not None:
+                    close_epoch()
+                epoch_line = -1
                 try:
                     t = _epoch_time(line[1:])
                 except ValueError:  # event record: dropped together with its lines
@@ -230,10 +267,21 @@ def trim_rinex(
                 )
                 if keep:
                     epochs.append(t)
+                    if line[31] in "01":  # observations follow (not special records)
+                        epoch_line, nsat = len(body), 0
+                    body.append(line)
+                continue
             if keep:
+                if epoch_line >= 0 and systems is not None:
+                    if line[0] not in systems:
+                        continue
+                    nsat += 1
                 body.append(line)
+    if systems is not None:
+        close_epoch()
     if not epochs:
         raise ValueError(f"{src}: no epochs kept")
+    header = _filter_header(header, systems)
 
     def field(value: str, label: str) -> str:
         return f"{value:<60}{label}\n"

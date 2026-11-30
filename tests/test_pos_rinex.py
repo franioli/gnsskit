@@ -114,3 +114,19 @@ def test_trim_rinex_window_decimation_and_header(tmp_path: Path) -> None:
     assert text.count(">") == 4 and "COMMENT" not in text
     assert "A2".ljust(60) + "MARKER NAME" in text and "OLD" not in text
     assert "2.000" in text.split("INTERVAL")[0].splitlines()[0]
+
+
+def test_trim_rinex_systems(tmp_path: Path) -> None:
+    src = tmp_path / "in.26o"
+    src.write_text(
+        "G    2 C1C L1C".ljust(60) + "SYS / # / OBS TYPES\n"
+        + "C    2 C2I L2I".ljust(60) + "SYS / # / OBS TYPES\n"
+        + "       L7I".ljust(60) + "SYS / # / OBS TYPES\n"
+        + "   G01     1     1".ljust(60) + "PRN / # OF OBS\n"
+        + "".ljust(60) + "END OF HEADER\n"
+        + "> 2026 09 06 08 48 40.0000000  0  3\nG01 1\nC05 2\nG02 3\n"
+    )  # fmt: skip
+    text = trim_rinex(src, tmp_path / "out.26o", systems="GRE").read_text()
+    assert "C05" not in text and "C2I" not in text and "L7I" not in text
+    assert "PRN / # OF OBS" not in text and "G    2 C1C" in text
+    assert "> 2026 09 06 08 48 40.0000000  0  2\nG01 1\nG02 3\n" in text
