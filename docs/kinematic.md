@@ -22,7 +22,7 @@ gps_s = (event_times - GPS_EPOCH).dt.total_seconds().to_numpy()   # GPST of the 
 at_events = interpolate(pos, gps_s)             # linear interpolation of the trajectory
 ```
 
-Times are seconds since the GPS epoch (`gps_seconds(t)` converts timestamps), which avoids
+Times are seconds since the GPS epoch, as in the `gps_s` column of `read_pos`, which avoids
 week roll-over problems.
 
 ## Mean position over a window

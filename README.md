@@ -9,25 +9,12 @@ Shared tools for post-processing GNSS data with [RTKLIB](https://www.rtklib.com/
 > command-line program `rnx2rtkp` (the CLI of RTKPOST) for the GNSS processing; `pip`/`uv` do
 > not install it. See [RTKLIB](#rtklib-required-separately) below.
 
-- **RTKLIB wrappers** (`gnsskit.rtklib`): `RtkConfig`, a typed, immutable set of `rnx2rtkp` options
-  (`from_file`, `updated`, `with_options`, `with_base_llh`, `write`); `run_rnx2rtkp` and `find_rnx2rtkp`;
-  `read_pos` (llh, xyz and enu `.pos` files).
-- **RINEX** (`gnsskit.rinex`): `rinex_span`, `header_llh`, `header_xyz`, `trim_rinex`; inspection with
-  `obs_summary` (span, sampling, gaps, satellites) and `read_visibility`; survey occupations with
-  `read_occupations` (point, receiver, session, time span and position of every occupation, from the
-  file names, a field book or the headers), `sessions_from_overlap` and `flag_stale_headers`.
-- **Plots** (`gnsskit.plot`, needs the `plot` extra): `plot_visibility` (RTKPLOT-style satellite
-  visibility), `plot_occupations` (map of where, when and with which receiver every point was
-  occupied), `plot_baselines` (baseline network: arrows base -> rover, fixed/float, repeated
-  baselines side by side, optional error ellipses) and `plot_pos` (RTKPLOT-like view of a static or
-  kinematic `.pos` solution: ground track and E/N/U, satellites and ratio against time, colored by
-  solution quality). The maps can be drawn over OpenStreetMap tiles.
-- **Static** (`gnsskit.static`): `solve_static` (one solution over a time window), `process_baseline`
-  (static baselines with covariance), baseline IO and `loop_closures` (misclosure of every triangle of baselines); least-squares adjustment of a redundant baseline
-  network in `gnsskit.static.network` (needs the `network` extra).
-- **Kinematic** (`gnsskit.kinematic`): trajectory interpolation and averaging.
-- **Reference systems** (`gnsskit.refsys`): GPST/UTC, ellipsoids, ECEF/geodetic conversions and
-  `ENUFrame`, a local east-north-up frame at a point (points, vectors and covariances, both ways).
+- **RTKLIB**: typed `RtkConfig`, `run_rnx2rtkp`, `read_pos`.
+- **RINEX**: inspect, trim and decimate observation files; survey occupations.
+- **Static**: baselines with covariance, loop closures, least-squares network adjustment.
+- **Kinematic**: trajectory interpolation and averaging.
+- **Reference systems and plots**: GPST/UTC, ECEF/geodetic/ENU; visibility, occupation, baseline and `.pos` plots.
+- **Export**: MOVE3 projects.
 
 ## Install
 
@@ -72,48 +59,29 @@ reference systems) is pure Python and works without RTKLIB, e.g. on baselines co
 
 ## Example
 
-```python
-from gnsskit import RtkConfig, read_pos, run_rnx2rtkp
-
-config = RtkConfig(posmode="static", navsys="GEC", solformat="llh").with_base_llh(46.2, 9.8, 2300.0)
-pos_file = run_rnx2rtkp(rover_obs, base_obs, [nav], config, "out.pos")
-pos = read_pos(pos_file)
-```
-
-Map of the occupations of a survey, from files named e.g. `s1_A1_gs14.26o`:
+Baselines of a static network with RTKLIB, then a least-squares adjustment with one fixed point:
 
 ```python
-from gnsskit import find_rinex_obs, plot_occupations, read_occupations
+from gnsskit import RtkConfig, process_baseline
+from gnsskit.static.network import adjust_network, coordinate_table
 
-occ = read_occupations(
-    find_rinex_obs(["rinex"]),
-    name_pattern=r"(?P<session>s\d+)_(?P<point>[^_]+)_(?P<receiver>[^.]+)",
-)
-plot_occupations(occ, "occupations.png", stations={"mil": (4421979.92, 718518.37, 4524921.24)},
-                 basemap=True)  # OpenStreetMap tiles: needs internet, falls back to a plain map
+conf = RtkConfig(posmode="static", navsys="GRE", solformat="xyz", base_postype="rinexhead")
+baselines = [
+    process_baseline(rover, base, f"{rover}.26o", f"{base}.26o", ["nav.26n"], conf, f"{base}-{rover}.pos")
+    for base, rover in [("MIL3", "A1"), ("MIL3", "A2"), ("A1", "A2")]
+]
+adj = adjust_network(baselines, fixed={"MIL3": (4421979.9187, 718518.3650, 4524921.2364)})
+print(coordinate_table(adj))
 ```
 
-Baseline network and RTKLIB solutions:
+## Documentation
 
-```python
-import pandas as pd
-from gnsskit import plot_baselines, plot_pos
-
-baselines = pd.read_csv("baselines.csv", dtype={"base": str, "rover": str})  # baselines_to_df
-plot_baselines(baselines, "network.png", fixed={"mil": (4421979.92, 718518.37, 4524921.24)})
-plot_pos("rover.pos", "rover.png")  # static or kinematic, llh / xyz / enu
-```
-
-Export baselines to MOVE3 (native project or StarNet file, no extra dependencies; see
-[docs/move3.md](https://github.com/franioli/gnsskit/blob/main/docs/move3.md)):
-
-```python
-from gnsskit import write_move3
-
-write_move3("baselines.csv", "move3/", "myproject", origin=("MIL3", 4421979.92, 718518.37, 4524921.24))
-```
-
-See [example/](https://github.com/franioli/gnsskit/tree/main/example) for complete static, kinematic and network adjustment examples.
+- [docs/](https://github.com/franioli/gnsskit/tree/main/docs): one short guide per module (RINEX,
+  RTKLIB, static baselines and adjustment, kinematic, reference systems, plots, MOVE3 export).
+- [scripts/](https://github.com/franioli/gnsskit/tree/main/scripts): command-line tools for RINEX
+  statistics, occupation maps and trimming.
+- [example/](https://github.com/franioli/gnsskit/tree/main/example): complete worked examples
+  (static, kinematic, static network with data).
 
 ## Contributing
 

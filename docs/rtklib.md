@@ -52,7 +52,7 @@ It returns the `.pos` path (RTKLIB also writes `*_events.pos`). If `rnx2rtkp` is
 from gnsskit import read_pos, read_ref_pos, read_header
 
 pos = read_pos("output/rover.pos")   # one or several files, sorted by time
-pos.head()                           # t (GPST), Q, ns, ratio, sd columns, position columns
+pos.head()                           # t (GPST), gps_s, Q, ns, ratio, sd columns, position columns
 read_ref_pos("output/rover.pos")     # base position of the `% ref pos` header line
 ```
 

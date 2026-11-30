@@ -1,6 +1,7 @@
 # Reference systems
 
-`gnsskit.refsys` (all names are also in `gnsskit`). Default ellipsoid: GRS80 (`WGS84` is
+`gnsskit.refsys`; `to_gpst`, `utc_to_gpst`, `gpst_to_local`, `ENUFrame`, `enu_diff` and the ellipsoids are also in
+`gnsskit`. Default ellipsoid: GRS80 (`WGS84` is
 available, the differences are sub-millimetre).
 
 ## Time
@@ -13,13 +14,15 @@ gpst_to_local(t, tz="Europe/Rome")          # GPST -> local civil time, with DST
 to_gpst("2026-11-05 10:50", "local")        # parse a GPST / UTC / local time -> GPST
 ```
 
-`t` is a Timestamp or a Series. `gps_seconds(t)` gives seconds since the GPS epoch.
+`t` is a Timestamp or a Series. `gnsskit.refsys.gps_seconds(t)` gives seconds since the
+GPS epoch.
 
 ## Space
 
 ```python
 import numpy as np
-from gnsskit import ENUFrame, ecef_to_llh, llh_to_ecef
+from gnsskit import ENUFrame
+from gnsskit.refsys import ecef_to_llh, llh_to_ecef
 
 xyz = llh_to_ecef(45.478, 9.230, 150.0)            # geodetic [deg, deg, m] -> ECEF
 lat, lon, h = ecef_to_llh(*xyz)

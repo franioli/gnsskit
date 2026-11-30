@@ -10,7 +10,7 @@ docstring with its arguments (`help(gnsskit.read_pos)`).
 | [rtklib.md](rtklib.md) | RTKLIB options, running `rnx2rtkp`, reading `.pos` files | `RtkConfig`, `run_rnx2rtkp`, `read_pos` |
 | [static.md](static.md) | Static baselines, loop closures, network adjustment | `process_baseline`, `loop_closures`, `adjust_network` |
 | [kinematic.md](kinematic.md) | Trajectories: interpolation at given times, averages | `interpolate`, `average` |
-| [refsys.md](refsys.md) | Time systems, ECEF / geodetic / local ENU | `to_gpst`, `ENUFrame`, `llh_to_ecef` |
+| [refsys.md](refsys.md) | Time systems, ECEF / geodetic / local ENU | `to_gpst`, `ENUFrame`, `ecef_to_llh` |
 | [plot.md](plot.md) | Visibility, occupation, baseline and `.pos` plots | `plot_visibility`, `plot_baselines`, `plot_pos` |
 | [move3.md](move3.md) | Export baselines to MOVE3 | `write_move3`, `write_starnet` |
 
