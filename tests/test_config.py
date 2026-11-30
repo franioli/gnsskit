@@ -64,3 +64,9 @@ def test_write(tmp_path: Path) -> None:
 
 def test_solstatic_writes_the_rtklib_key() -> None:
     assert "out-solstatic      =single" in RtkConfig(solstatic="single").to_text()
+
+
+def test_path_options_rendering() -> None:
+    conf = RtkConfig(satantfile=Path("aux/igs20.atx"), rcvantfile=Path("aux/igs20.atx"))
+    assert "file-satantfile    =aux/igs20.atx" in conf.to_text()
+    assert "file-rcvantfile    =aux/igs20.atx" in conf.to_text()

@@ -140,8 +140,8 @@ class RtkConfig:
     # Marker -> ARP offset (E, N, U) in m; "*" antenna types read it from the RINEX header
     rover_antdel: Triple | None = _opt(_ROVER_ANTDEL)
     base_antdel: Triple | None = _opt(_BASE_ANTDEL)
-    satantfile: str | None = _opt("file-satantfile")  # ANTEX files
-    rcvantfile: str | None = _opt("file-rcvantfile")
+    satantfile: str | Path | None = _opt("file-satantfile")  # ANTEX files
+    rcvantfile: str | Path | None = _opt("file-rcvantfile")
 
     # --- output ---
     solformat: SolFormat | None = _opt("out-solformat", "xyz")
