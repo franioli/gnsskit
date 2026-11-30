@@ -2,6 +2,7 @@
 
 from importlib.metadata import version
 
+from .export import write_move3, write_starnet
 from .kinematic import interpolate
 from .plot import plot_baselines, plot_occupations, plot_pos, plot_visibility
 from .refsys import (
@@ -84,4 +85,6 @@ __all__ = [
     "solve_static",
     "trim_rinex",
     "utc_to_gpst",
+    "write_move3",
+    "write_starnet",
 ]
