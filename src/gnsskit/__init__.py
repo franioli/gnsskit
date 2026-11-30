@@ -2,7 +2,14 @@
 
 from importlib.metadata import version
 
-from .export import write_move3, write_starnet
+from .interop import (
+    read_move3_folder,
+    read_move3_report,
+    write_geojson,
+    write_move3,
+    write_sinex,
+    write_starnet,
+)
 from .kinematic import interpolate
 from .plot import plot_baselines, plot_occupations, plot_pos, plot_visibility
 from .refsys import (
@@ -74,6 +81,8 @@ __all__ = [
     "plot_visibility",
     "process_baseline",
     "read_header",
+    "read_move3_folder",
+    "read_move3_report",
     "read_occupations",
     "read_pos",
     "read_ref_pos",
@@ -87,6 +96,8 @@ __all__ = [
     "to_gpst",
     "trim_rinex",
     "utc_to_gpst",
+    "write_geojson",
     "write_move3",
+    "write_sinex",
     "write_starnet",
 ]

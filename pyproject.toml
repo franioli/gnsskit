@@ -27,7 +27,8 @@ plot = ["matplotlib"]
 all = ["scipy", "pyproj", "matplotlib"]  # every extra above
 
 [project.scripts]
-gnsskit-move3 = "gnsskit.export.move3:main"
+gnsskit-move3 = "gnsskit.interop.move3.writer:main"
+gnsskit-starnet = "gnsskit.interop.starnet:main"
 
 [project.urls]
 Repository = "https://github.com/franioli/gnsskit"

@@ -35,7 +35,7 @@ Run them in this order, from this folder, with `gnsskit` installed with the netw
 
 1. [network_baseline_computation.ipynb](network_baseline_computation.ipynb) runs RTKLIB on
    the 7 baselines, converts them to a local east-north-up frame centred on MIL3, checks the
-   loop closures and exports a MOVE3 project (optional, see `docs/move3.md`).
+   loop closures and exports a MOVE3 project (optional, see `docs/interop.md`).
 2. [network_adjustment.ipynb](network_adjustment.ipynb) adjusts the ENU baselines by least
    squares with MIL3 fixed: stochastic model, global test, redundancy, normalised residuals
    and adjusted coordinates (ENU, ECEF, UTM 32N).

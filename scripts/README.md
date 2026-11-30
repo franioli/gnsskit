@@ -10,7 +10,7 @@ with all the options.
 | `occupation_map.py` | Map of the point occupations from the header positions, `occupation_map.png` |
 | `trim_rinex.py` | Cut a RINEX file by time window, split it, or split it per point of a StoneX project; optional decimation and constellation filter |
 
-MOVE3 export is not a script: use `gnsskit-move3` (see [docs/move3.md](../docs/move3.md)).
+MOVE3 export is not a script: use `gnsskit-move3` / `gnsskit-starnet` (see [docs/interop.md](../docs/interop.md)).
 
 ## Examples
 

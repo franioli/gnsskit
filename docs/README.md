@@ -12,7 +12,7 @@ docstring with its arguments (`help(gnsskit.read_pos)`).
 | [kinematic.md](kinematic.md) | Trajectories: interpolation at given times, averages | `interpolate`, `average` |
 | [refsys.md](refsys.md) | Time systems, ECEF / geodetic / local ENU | `to_gpst`, `ENUFrame`, `ecef_to_llh` |
 | [plot.md](plot.md) | Visibility, occupation, baseline and `.pos` plots | `plot_visibility`, `plot_baselines`, `plot_pos` |
-| [move3.md](move3.md) | Export baselines to MOVE3 | `write_move3`, `write_starnet` |
+| [interop.md](interop.md) | MOVE3 projects, StarNet files, SINEX, GeoJSON, MOVE3 report tables | `write_move3`, `write_starnet`, `write_sinex`, `write_geojson`, `read_move3_report` |
 
 Command-line tools are in [../scripts](../scripts/README.md) and a complete worked example in
 [../example/static-network](../example/static-network/README.md).
@@ -47,5 +47,5 @@ RINEX  ->  trim_rinex          (window, decimation)                  rinex.md
        ->  process_baseline    (rnx2rtkp per baseline)               static.md
        ->  loop_closures       (consistency check)                   static.md
        ->  adjust_network      (least squares, fixed points)         static.md
-       ->  write_move3         (optional, other software)            move3.md
+       ->  write_move3         (optional, other software)            interop.md
 ```

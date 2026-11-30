@@ -83,4 +83,4 @@ step; `weighted_least_squares(A, Q, y0, b)` is the bare solver.
 ## 5. Export
 
 `write_move3(results, "move3/", "project", origin=("MIL3", X, Y, Z))`: see
-[move3.md](move3.md).
+[interop.md](interop.md).

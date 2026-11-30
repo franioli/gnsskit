@@ -1,48 +1,28 @@
-"""Export static baselines to MOVE3 (native project or StarNet .gps file).
+"""Export static baselines to a native MOVE3 project (.gco, .obs, .prj).
 
 Pure numpy/stdlib: no extra dependencies. The input is the list of `BaselineResult` from
 `process_baseline` / `read_baselines`, or the path of the CSV written by `write_baselines`.
 Format reference: MOVE3 File Specification, section 1.1.
 
-    from gnsskit.export import write_move3
+    from gnsskit import write_move3
     write_move3("baselines.csv", "move3/", "myproject", origin=("MIL3", 4421979.9, 718518.4, 4524921.2),
                 rename={"mil": "MIL3"})
 
-Command line: `gnsskit-move3 native|starnet baselines.csv ...` (see `-h`).
+Command line: `gnsskit-move3 native baselines.csv ...` (see `-h`); the StarNet
+file is in `gnsskit.interop.starnet`, the report parser in `gnsskit.interop.move3.report`.
 """
 
 from __future__ import annotations
 
 import argparse
 from collections.abc import Mapping, Sequence
-from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 
-from ..static.baseline import BaselineResult, read_baselines
-
-CRLF = "\r\n"  # MOVE3 is a Windows program: use CRLF line endings
-MAX_NAME_LEN = 16  # station names (spec 1.1)
-
-
-def _prepare(
-    baselines: Sequence[BaselineResult] | Path | str, rename: Mapping[str, str] | None
-) -> list[BaselineResult]:
-    """Load baselines from a CSV if needed, rename stations and validate the names."""
-    bls = read_baselines(baselines) if isinstance(baselines, (str, Path)) else list(baselines)
-    if not bls:
-        raise ValueError("no baselines to export")
-    rename = rename or {}
-    bls = [
-        replace(b, base=rename.get(b.base, b.base), rover=rename.get(b.rover, b.rover)) for b in bls
-    ]
-    for name in {n for b in bls for n in (b.base, b.rover)}:
-        if len(name) > MAX_NAME_LEN or "  " in name or " " in name.strip():
-            raise ValueError(
-                f"invalid MOVE3 station name {name!r}: max {MAX_NAME_LEN} characters, no spaces"
-            )
-    return bls
+from ...static.baseline import BaselineResult
+from .._common import CRLF, prepare_baselines
+from .report import read_move3_folder
 
 
 def approx_coords(
@@ -322,80 +302,47 @@ def write_move3(
     Returns:
         The written files [.gco, .obs, .prj].
     """
-    bls = _prepare(baselines, rename)
+    bls = prepare_baselines(baselines, rename)
     out = Path(outdir)
     out.mkdir(parents=True, exist_ok=True)
     org = {origin[0]: np.array(origin[1:], dtype=float)}
     return [*_write_native(bls, org, fix_origin, project, m0, out), _write_prj(project, out)]
 
 
-def write_starnet(
-    baselines: Sequence[BaselineResult] | Path | str,
-    outdir: Path | str,
-    project: str = "project",
-    *,
-    m0: float = 10.0,
-    rename: Mapping[str, str] | None = None,
-) -> Path:
-    """Write a StarNet NAME.gps file, imported into MOVE3 with Import/export > GNSS/GPS.
-
-    G0 label, G1 from-to dXYZ, G2 variances, G3 covariances. The format has no M0 field, so
-    covariances are scaled by `m0`**2. No station coordinates: enter them in MOVE3 afterwards.
-
-    Returns:
-        The written file.
-    """
-    bls = _prepare(baselines, rename)
-    out = Path(outdir)
-    out.mkdir(parents=True, exist_ok=True)
-    lines = [".GPS WEIGHT COVARIANCE"]
-    for b in bls:
-        c = b.cov * m0**2
-        lines += [
-            "G0  '" + f"{project} {b.session} {b.base}-{b.rover}".replace("  ", " "),
-            f"G1  {b.base}-{b.rover}  " + "  ".join(f"{v:.4f}" for v in b.dxyz),
-            f"G2  {c[0, 0]:.6E}  {c[1, 1]:.6E}  {c[2, 2]:.6E}",
-            f"G3  {c[0, 1]:.6E}  {c[0, 2]:.6E}  {c[1, 2]:.6E}",
-        ]
-    path = out / f"{project}.gps"
-    path.write_text(CRLF.join(lines) + CRLF, newline="")
-    return path
-
-
 def main(argv: Sequence[str] | None = None) -> None:
-    """Command line: `gnsskit-move3 native|starnet baselines.csv ...`."""
-    common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("csv", type=Path, help="baselines CSV written by write_baselines")
-    common.add_argument("--outdir", type=Path, default=Path("."), help="output folder")
-    common.add_argument(
-        "--m0", type=float, default=10.0,
-        help="multiplication factor of the baseline standard deviations (default: %(default)s)",
-    )  # fmt: skip
-    common.add_argument(
-        "--rename", nargs="*", default=[], metavar="OLD=NEW", help="rename stations, e.g. mil=MIL3"
-    )
-    ap = argparse.ArgumentParser(
-        description="Export RTKLIB baselines (ECEF + covariance) to MOVE3."
-    )
-    sub = ap.add_subparsers(dest="format", required=True, metavar="{native,starnet}")
-    nat = sub.add_parser("native", parents=[common], help="PROJECT.gco + .obs + .prj")
+    """Command line: `gnsskit-move3 native baselines.csv ...` or `gnsskit-move3 report folder`."""
+    ap = argparse.ArgumentParser(description="MOVE3 project export and report parsing.")
+    sub = ap.add_subparsers(dest="cmd", required=True, metavar="{native,report}")
+    nat = sub.add_parser("native", help="PROJECT.gco + .obs + .prj from a baselines CSV")
+    nat.add_argument("csv", type=Path, help="baselines CSV written by write_baselines")
+    nat.add_argument("--outdir", type=Path, default=Path("."), help="output folder")
     nat.add_argument("--project", required=True, metavar="NAME", help="project name")
     nat.add_argument(
         "--origin", required=True, nargs=4, metavar=("NAME", "X", "Y", "Z"),
         help="station with known ECEF coordinates [m]",
     )  # fmt: skip
     nat.add_argument("--fix_origin", action="store_true", help="write the origin as fixed")
-    sn = sub.add_parser("starnet", parents=[common], help="StarNet NAME.gps file")
-    sn.add_argument("--project", default="project", metavar="NAME", help="name of NAME.gps")
+    nat.add_argument(
+        "--m0", type=float, default=10.0,
+        help="multiplication factor of the baseline standard deviations (default: %(default)s)",
+    )  # fmt: skip
+    nat.add_argument("--rename", nargs="*", default=[], metavar="OLD=NEW", help="e.g. mil=MIL3")
+    rep = sub.add_parser("report", help="parse the HTML adjustment reports into CSV tables")
+    rep.add_argument("folder", type=Path, help="folder with the reports (searched recursively)")
+    rep.add_argument("-o", "--out", type=Path, help="output folder (default: FOLDER/move3_results)")
     a = ap.parse_args(argv)
 
+    if a.cmd == "report":
+        out = a.out or a.folder / "move3_results"
+        out.mkdir(parents=True, exist_ok=True)
+        for name, df in read_move3_folder(a.folder).items():
+            df.to_csv(out / f"{name}.csv", index=False)
+            print(f"{name}: {len(df)} rows -> {out / f'{name}.csv'}")
+        return
     if any("=" not in r for r in a.rename):
         ap.error("--rename expects OLD=NEW pairs, e.g. --rename mil=MIL3")
     rename = dict(r.split("=", 1) for r in a.rename)
-    if a.format == "native":
-        o = a.origin
-        paths = write_move3(a.csv, a.outdir, a.project, (o[0], *map(float, o[1:])),
-                            fix_origin=a.fix_origin, m0=a.m0, rename=rename)  # fmt: skip
-    else:
-        paths = [write_starnet(a.csv, a.outdir, a.project, m0=a.m0, rename=rename)]
+    o = a.origin
+    paths = write_move3(a.csv, a.outdir, a.project, (o[0], *map(float, o[1:])),
+                        fix_origin=a.fix_origin, m0=a.m0, rename=rename)  # fmt: skip
     print("wrote " + ", ".join(map(str, paths)))
