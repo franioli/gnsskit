@@ -105,23 +105,14 @@ reliable, and the reference file only repeats it.
 | `base/sonp*.{25,26}{n,l,f}` | SONP broadcast navigation (GPS, Galileo, BeiDou), 1 hour around the survey |
 | `emlid/reference/ventina_corrected.csv` | Emlid Studio's post-processed points |
 
-**Removed points.** Emlid: 1002, 1006 and 1007 (kept 4 of 7 to keep the example small; they behave like the
-others). Stonex: 1009 and 1004, which have neither a fixed static solution (float, metres off) nor a fixed
-kinematic one (no fixed epoch), so no coordinate can be estimated well with either method. (One setting,
-ionosphere-free plus an estimated zenith delay, did fix 1009 with ratio 4.1, but the same setting is 1 to 2 m off
-on the Emlid data, so it was not adopted.)
 
-The raw datasets are about 180 MB in total. To keep this example at 5.5 MB, `prepare_data.py` reduced them
-without changing the results (the static solutions of the reduced files are identical to those of the full data):
+The raw datasets are about 180 MB in total. To keep this example at 5.5 MB, `prepare_data.py` reduced them without changing the results.
 
 - only the epochs of the occupation windows are kept (about 20 minutes for Emlid, 4 for Stonex);
 - only GPS, Galileo and BeiDou (the default of `stopgo static`), and only the code and phase observations on the
   two frequencies RTKLIB uses (no Doppler, signal strength or third frequency);
 - navigation files cut to the survey time, `.pos` files to the windows;
 - the Stonex project keeps the two tables `stopgo` reads.
-
-Decimating the observations to 2 s or more was tested and **not** done: it changes the float solutions and can
-change which windows are fixed.
 
 `prepare_data.py emlid RAW_DIR`, `prepare_data.py stonex RAW_DIR` and `prepare_data.py antex IGS20_ATX` repeat the
 reduction. `RAW_DIR` is the full dataset folder (`project/`, `rover/`, `base/`, with `reference/` for Emlid) and
