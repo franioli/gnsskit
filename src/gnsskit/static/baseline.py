@@ -128,8 +128,10 @@ def _float(value: Any, missing: float = float("nan")) -> float:
 def _timestamp(value: Any) -> pd.Timestamp:
     """Timestamp from a value, rejecting missing epochs (NaT)."""
     t = pd.Timestamp(value)
-    if not isinstance(t, pd.Timestamp):
-        raise ValueError(f"invalid baseline epoch: {value!r}")
+    if not isinstance(t, pd.Timestamp):  # NaT: a bad value, not a bad type
+        raise ValueError(  # noqa: TRY004
+            f"invalid baseline epoch: {value!r}"
+        )
     return t
 
 

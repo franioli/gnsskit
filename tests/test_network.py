@@ -1,6 +1,7 @@
 import numpy as np
 import pandas as pd
 import pytest
+from conftest import DATA
 from scipy.optimize import least_squares
 
 from gnsskit.static.baseline import BaselineResult, read_baselines
@@ -11,8 +12,6 @@ from gnsskit.static.network import (
     coordinate_table,
     residual_table,
 )
-
-from conftest import DATA
 
 TRUE = {
     "A": np.array([4428816.0, 859169.0, 4493638.0]),
@@ -46,7 +45,7 @@ def test_recovers_truth_without_noise() -> None:
 
 def test_noise_gives_consistent_variance_factor() -> None:
     adj = adjust_network(_baselines(noise=2e-3, seed=3), {"A": TRUE["A"]})
-    lo, hi = adj.sigma_v_hat_bounds
+    _, hi = adj.sigma_v_hat_bounds
     assert 0 < adj.sigma_v_hat < 10 * hi
     assert len(residual_table(adj)) == len(PAIRS)
 
@@ -98,7 +97,9 @@ def test_course_network_regression() -> None:
 def test_rtklib_covariance_is_kept_unless_not_positive_definite() -> None:
     healthy = np.diag([9e-8, 4e-8, 2.5e-7])  # sd 0.3, 0.2, 0.5 mm: typical formal RTKLIB values
     assert np.array_equal(_make_pd(healthy), healthy)
-    broken = np.array([[1e-8, 1e-8, 0.0], [1e-8, 1e-8, 0.0], [0.0, 0.0, 1e-8]])  # singular (rounding)
+    broken = np.array(
+        [[1e-8, 1e-8, 0.0], [1e-8, 1e-8, 0.0], [0.0, 0.0, 1e-8]]
+    )  # singular (rounding)
     assert np.linalg.eigvalsh(_make_pd(broken)).min() == pytest.approx(MIN_VARIANCE)
 
 

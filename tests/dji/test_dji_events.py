@@ -56,7 +56,7 @@ def test_photos_outside_the_trajectory_are_reported(pos_file):
 
 def test_header_only_pos_gives_a_clear_error(tmp_path):
     p = tmp_path / "empty_events.pos"
-    p.write_text("\n".join(["% program   : x", "%  GPST latitude(deg)"]) + "\n")
+    p.write_text("% program   : x\n%  GPST latitude(deg)\n")
     with pytest.raises(ValueError, match="no data lines"):
         read_trajectory(p)
 

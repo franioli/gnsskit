@@ -3,6 +3,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+from conftest import DATA, llh_header, llh_line
 
 from gnsskit.rtklib.pos import pos_covariance, read_pos
 from gnsskit.static.baseline import (
@@ -11,8 +12,6 @@ from gnsskit.static.baseline import (
     read_baselines,
     write_baselines,
 )  # fmt: skip
-
-from conftest import DATA, llh_header, llh_line
 
 
 def test_pos_covariance_restores_signs() -> None:

@@ -1,10 +1,9 @@
 import pandas as pd
 import pytest
+from conftest import llh_header, llh_line
 
 from gnsskit import read_pos
 from gnsskit.kinematic import average, interpolate
-
-from conftest import llh_header, llh_line
 
 
 @pytest.fixture

@@ -42,8 +42,8 @@ from .rinex import (
 from .rtklib import (
     RtkConfig,
     navsys_mask,
-    read_header,
     pos_summary,
+    read_header,
     read_pos,
     read_ref_pos,
     run_rnx2rtkp,

@@ -104,8 +104,7 @@ def extract_from_trajectory(
     for _, w in windows.iterrows():
         avg = average(pos, w.start, w.end, fix_only)
         row = _base_row(w) | {"source": "trajectory"} | avg
-        if "h" in row:
-            row["h_ant"] = row.pop("h")
+        row = {"h_ant" if k == "h" else k: v for k, v in row.items()}  # same order, h renamed
         rows.append(row)
     return pd.DataFrame(rows)
 

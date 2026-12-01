@@ -1,6 +1,6 @@
 [project]
 name = "gnsskit"
-version = "0.9.0"
+version = "0.9.1"
 description = "RTKLIB-based GNSS post-processing toolkit: RINEX tools, RTKLIB wrappers, static baselines and network adjustment, kinematic trajectories, DJI drone PPK and geotagging, stop-and-go surveys"
 readme = "README.md"
 license = "MIT"
@@ -19,7 +19,7 @@ classifiers = [
     "Typing :: Typed",
 ]
 requires-python = ">=3.10"
-dependencies = ["numpy", "pandas>=2", "matplotlib"]
+dependencies = ["numpy>=1.24", "pandas>=2", "matplotlib>=3.6"]
 
 [project.optional-dependencies]
 # Only the static network adjustment needs more than the core (exiftool, for DJI image tags, is an external program)
@@ -40,7 +40,7 @@ Issues = "https://github.com/franioli/gnsskit/issues"
 dev = ["pytest", "ruff", "scipy", "pyproj", "pillow"]
 
 [build-system]
-requires = ["uv_build>=0.12.23,<0.13.0"]
+requires = ["uv_build>=0.12.23,<0.14.0"]
 build-backend = "uv_build"
 
 [tool.pytest.ini_options]

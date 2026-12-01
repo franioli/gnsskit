@@ -3,12 +3,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+from conftest import DATA, llh_header, llh_line
 
 from gnsskit import read_pos, rinex_span, trim_rinex
-from gnsskit.rtklib.pos import read_header, read_ref_pos
 from gnsskit.rinex import header_llh
-
-from conftest import DATA, llh_header, llh_line
+from gnsskit.rtklib.pos import read_header, read_ref_pos
 
 
 def test_read_pos_sorted_concat_and_gps_seconds(tmp_path: Path) -> None:

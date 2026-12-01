@@ -227,7 +227,9 @@ def pos_summary(pos: pd.DataFrame, max_gaps: int = 10) -> dict[str, object]:
         "gaps": [(pos["t"].iloc[i], float(dt[i])) for i in np.where(dt > 1)[0][:max_gaps]],
         "ns_min": int(pos["ns"].min()),
         "ns_median": float(pos["ns"].median()),
-        "age_hist": {float(k): int(v) for k, v in pos["age"].round(1).value_counts().sort_index().items()},
+        "age_hist": {
+            float(k): int(v) for k, v in pos["age"].round(1).value_counts().sort_index().items()
+        },
     }
     fix = pos[pos["Q"] == 1]
     if len(fix):

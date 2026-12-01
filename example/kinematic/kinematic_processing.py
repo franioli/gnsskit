@@ -55,7 +55,9 @@ def main() -> None:
     events, skipped = build_events(pos, mrk, offsets=False)  # trajectory interpolated at the photos
     write_pos(OUT / "drone_events.pos", events, read_header(pos_file))
     events.drop(columns=["age", "gps_s"]).to_csv(OUT / "photo_positions.csv", index=False)
-    print(f"{len(events)} photo positions -> {OUT / 'photo_positions.csv'} ({len(skipped)} outside)")
+    print(
+        f"{len(events)} photo positions -> {OUT / 'photo_positions.csv'} ({len(skipped)} outside)"
+    )
 
     # DJI stores its own positions, computed against another base: a constant offset is expected
     d = compare_mrk(pos, mrk[~mrk["n"].isin(skipped)])[["dE", "dN", "dU"]]

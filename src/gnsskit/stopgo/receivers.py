@@ -68,7 +68,7 @@ def _utc(s: pd.Series) -> pd.Series:
 
 def read_emlid(csv: Path) -> pd.DataFrame:
     """One row per point: UTC averaging window, sample count, antenna height, field solution."""
-    df = pd.read_csv(csv, dtype={"Name": str}, keep_default_na=False, na_values=[""])
+    df = pd.read_csv(csv, dtype={"Name": str, "Code": str}, keep_default_na=False, na_values=[""])
     if (df["Antenna height units"].dropna() != "m").any():
         raise ValueError("antenna height must be in metres")
     occ = pd.DataFrame(
