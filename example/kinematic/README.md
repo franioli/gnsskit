@@ -16,7 +16,7 @@ It runs `rnx2rtkp` (forward and backward filters combined), prints the quality o
 and writes:
 
 - `output/drone.pos`: the trajectory (lat, lon, ellipsoidal height, standard deviations, Q, ratio);
-- `output/photo_positions.csv`: the trajectory interpolated at the time of each photo.
+- `output/photo_positions.csv` and `output/drone_events.pos`: the trajectory interpolated at the time of each photo (`gnsskit.dji.build_events`).
 
 It then compares the photo positions with those stored by DJI in the MRK file.
 
@@ -48,7 +48,7 @@ drone and the base are trimmed to the span of the flight, with RTKLIB `convbin` 
 | base position | static solution | ellipsoidal WGS84, with antenna height 0 (the position is that of the antenna reference of the Reach) |
 
 The trajectory is the path of the drone **antenna**. The camera is a few centimetres away, and its offsets are
-in the MRK file, but they are not applied here.
+in the MRK file, but they are not applied here (`build_events` applies them by default; see [docs/dji.md](../../docs/dji.md)).
 
 ## Result
 

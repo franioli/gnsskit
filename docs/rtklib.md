@@ -46,7 +46,7 @@ It returns the `.pos` path (RTKLIB also writes `*_events.pos`). If `rnx2rtkp` is
 `PATH`, the error says how to install it. For baselines use `process_baseline`
 ([static.md](static.md)), which also extracts the result.
 
-## Reading solutions
+## Reading
 
 ```python
 from gnsskit import read_pos, read_ref_pos, read_header
@@ -59,3 +59,7 @@ read_ref_pos("output/rover.pos")     # base position of the `% ref pos` header l
 The position columns follow `out-solformat`: `x, y, z` (xyz), `lat, lon, h` (llh) or
 `e, n, u` (enu); `Q` is 1 fixed, 2 float, 5 single. `pos_covariance(row)` builds the 3x3
 covariance of an epoch from its standard-deviation columns.
+
+`pos_summary(pos)` returns the quality statistics of an llh solution as a dict (Q counts, epoch
+gaps, standard deviation and ratio of the fixed epochs, satellites, base age). `write_pos(path,
+pos, header)` writes an llh table back as a `.pos` file, with the header lines of `read_header`.

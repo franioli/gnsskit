@@ -1,8 +1,8 @@
 # gnsskit
 
-Shared tools for post-processing GNSS data with [RTKLIB](https://www.rtklib.com/) `rnx2rtkp`, used by
-[djippk](https://github.com/franioli/djippk) (drone PPK) and [stopgo](https://github.com/franioli/stopgo)
-(stop-and-go surveys).
+Tools for post-processing GNSS data with [RTKLIB](https://www.rtklib.com/) `rnx2rtkp`: static baselines and
+networks, kinematic trajectories and DJI drone PPK with image geotagging. Also used by
+[stopgo](https://github.com/franioli/stopgo) (stop-and-go surveys).
 
 > [!IMPORTANT]
 > **RTKLIB is not included and must be installed separately.** gnsskit runs the RTKLIB
@@ -12,9 +12,10 @@ Shared tools for post-processing GNSS data with [RTKLIB](https://www.rtklib.com/
 - **RTKLIB**: typed `RtkConfig`, `run_rnx2rtkp`, `read_pos`.
 - **RINEX**: inspect, trim and decimate observation files; survey occupations.
 - **Static**: baselines with covariance, loop closures, least-squares network adjustment.
-- **Kinematic**: trajectory interpolation and averaging.
+- **Kinematic**: trajectory interpolation, averaging and offsetting.
+- **DJI drones** (`gnsskit.dji`, command `djippk`): PPK of RTK drone flights, per-photo positions, Metashape reference file and EXIF/XMP geotagging (EXIF needs [exiftool](https://exiftool.org)).
 - **Reference systems and plots**: GPST/UTC, ECEF/geodetic/ENU; visibility, occupation, baseline and `.pos` plots.
-- **Export**: MOVE3 projects.
+- **Export**: MOVE3, StarNet, SINEX, GeoJSON, Metashape.
 
 ## Install
 
@@ -77,7 +78,7 @@ print(coordinate_table(adj))
 ## Documentation
 
 - [docs/](https://github.com/franioli/gnsskit/tree/main/docs): one short guide per module (RINEX,
-  RTKLIB, static baselines and adjustment, kinematic, reference systems, plots, MOVE3 export).
+  RTKLIB, static baselines and adjustment, kinematic, DJI drones, reference systems, plots, export).
 - [scripts/](https://github.com/franioli/gnsskit/tree/main/scripts): command-line tools for RINEX
   statistics, occupation maps and trimming.
 - [example/](https://github.com/franioli/gnsskit/tree/main/example): complete worked examples

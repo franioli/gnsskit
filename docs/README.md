@@ -9,10 +9,11 @@ docstring with its arguments (`help(gnsskit.read_pos)`).
 | [rinex.md](rinex.md) | Inspect, trim and decimate RINEX observation files, survey occupations | `obs_summary`, `trim_rinex`, `read_occupations` |
 | [rtklib.md](rtklib.md) | RTKLIB options, running `rnx2rtkp`, reading `.pos` files | `RtkConfig`, `run_rnx2rtkp`, `read_pos` |
 | [static.md](static.md) | Static baselines, loop closures, network adjustment | `process_baseline`, `loop_closures`, `adjust_network` |
-| [kinematic.md](kinematic.md) | Trajectories: interpolation at given times, averages | `interpolate`, `average` |
+| [kinematic.md](kinematic.md) | Trajectories: interpolation at given times, averages | `interpolate`, `average`, `offset_llh` |
+| [dji.md](dji.md) | DJI drone PPK, per-photo positions, image geotagging, `djippk` CLI | `read_mrk`, `build_events`, `write_exif` |
 | [refsys.md](refsys.md) | Time systems, ECEF / geodetic / local ENU | `to_gpst`, `ENUFrame`, `ecef_to_llh` |
 | [plot.md](plot.md) | Visibility, occupation, baseline and `.pos` plots | `plot_visibility`, `plot_baselines`, `plot_pos` |
-| [interop.md](interop.md) | MOVE3 projects, StarNet files, SINEX, GeoJSON, MOVE3 report tables | `write_move3`, `write_starnet`, `write_sinex`, `write_geojson`, `read_move3_report` |
+| [interop.md](interop.md) | MOVE3 projects, StarNet files, SINEX, GeoJSON, Metashape, MOVE3 report tables | `write_move3`, `write_starnet`, `write_sinex`, `write_geojson`, `write_metashape_reference`, `read_move3_report` |
 
 Command-line tools are in [../scripts](../scripts/README.md) and a complete worked example in
 [../example/static-network](../example/static-network/README.md).

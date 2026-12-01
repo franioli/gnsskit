@@ -1,7 +1,7 @@
 [project]
 name = "gnsskit"
-version = "0.6.1"
-description = "RTKLIB-based GNSS post-processing toolkit: RINEX tools, RTKLIB wrappers, static baselines and network adjustment, kinematic trajectories"
+version = "0.7.0"
+description = "RTKLIB-based GNSS post-processing toolkit: RINEX tools, RTKLIB wrappers, static baselines and network adjustment, kinematic trajectories, DJI drone PPK and geotagging"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -27,6 +27,7 @@ plot = ["matplotlib"]
 all = ["scipy", "pyproj", "matplotlib"]  # every extra above
 
 [project.scripts]
+djippk = "gnsskit.dji.cli:main"
 gnsskit-move3 = "gnsskit.interop.move3.writer:main"
 gnsskit-starnet = "gnsskit.interop.starnet:main"
 
@@ -35,7 +36,7 @@ Repository = "https://github.com/franioli/gnsskit"
 Issues = "https://github.com/franioli/gnsskit/issues"
 
 [dependency-groups]
-dev = ["pytest", "ruff", "scipy", "pyproj", "matplotlib"]
+dev = ["pytest", "ruff", "scipy", "pyproj", "matplotlib", "pillow"]
 
 [build-system]
 requires = ["uv_build>=0.12.23,<0.13.0"]

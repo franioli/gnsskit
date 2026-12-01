@@ -10,6 +10,7 @@ section 1.1 (both the native project and the StarNet import are confirmed to loa
 | `write_starnet` | `gnsskit-starnet` | StarNet `.gps` vectors (also importable in MOVE3) |
 | `write_sinex` | - | Adjusted coordinates + covariance (`adjust_network` result) as SINEX 2.02 |
 | `write_geojson` | - | Adjusted points and baselines as GeoJSON (QGIS, web maps) |
+| `write_metashape_reference` | - | Camera positions (e.g. interpolated at photo times) as a Metashape reference file |
 | `read_move3_report`, `read_move3_folder` | `gnsskit-move3 report` | MOVE3 HTML report -> pandas tables |
 
 ## 1. Input baselines
@@ -119,7 +120,14 @@ write_geojson(adj, "network.geojson")
 
 One FeatureCollection (WGS84 lon, lat, ellipsoidal height): a Point per station (`name`, `fixed`,
 ECEF `X Y Z`, `sd_E sd_N sd_U` [m]) and a LineString per baseline (`session`, `from`, `to`,
-`length_m`). Opens directly in QGIS. Kinematic trajectories are exported by djippk, not here.
+`length_m`). Opens directly in QGIS. Camera positions of a kinematic flight: Metashape below and [dji.md](dji.md).
+
+## Metashape camera positions
+
+`write_metashape_reference(labels, pos, path, min_acc=0.03)` writes one position per image
+(`label,lon,lat,alt,acc_E,acc_N,acc_h,Q`) for Reference pane > Import Reference. `pos` is an llh table with
+standard deviations, such as `interpolate` output; the accuracies are floored at `min_acc`.
+The DJI workflow is in [dji.md](dji.md).
 
 ## 6. MOVE3 adjustment report
 

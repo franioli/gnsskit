@@ -10,44 +10,19 @@ Usage:
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from gnsskit import GPS_EPOCH, RtkConfig, enu_diff, interpolate, read_pos, run_rnx2rtkp
+from gnsskit import read_pos, run_rnx2rtkp, write_pos
+from gnsskit.dji import PPK_CONFIG, build_events, compare_mrk, read_mrk
+from gnsskit.rtklib import read_header
 
 HERE = Path(__file__).parent
 DATA = HERE / "data"
 OUT = HERE / "output"
 BASE_POSITION = HERE.parent / "static" / "output" / "reach_m2_position.csv"
-
-# MRK line: n  TOW[s]  [week]  dN,N dE,E dV,V  lat,Lat lon,Lon h,Ellh  sd sd sd  Q,Q
-MRK_LINE = re.compile(r"(\d+)\s+([\d.]+)\s+\[(\d+)\].*?([\d.]+),Lat\s+([\d.]+),Lon\s+([\d.]+),Ellh")
-
-config = RtkConfig.kinematic().updated(
-    frequency="l1+l2",
-    elmask=15.0,
-    ionoopt="brdc",
-    tropopt="saas",
-    navsys="GEC",  # GPS, Galileo, BeiDou
-    gloarmode="off",
-    bdsarmode=True,
-    solformat="llh",
-)
-
-
-def read_mrk(path: Path) -> pd.DataFrame:
-    """Photo events of a DJI MRK file: photo number, GPST time, and DJI lat, lon, h."""
-    rows = []
-    for line in path.read_text().splitlines():
-        m = MRK_LINE.search(line)
-        if m:
-            n, tow, week, lat, lon, h = m.groups()
-            t = GPS_EPOCH + pd.Timedelta(weeks=int(week), seconds=float(tow))
-            rows.append((int(n), t, float(lat), float(lon), float(h)))
-    return pd.DataFrame(rows, columns=["photo", "t", "lat", "lon", "h"])
 
 
 def main() -> None:
@@ -55,7 +30,7 @@ def main() -> None:
     if not BASE_POSITION.exists():
         raise SystemExit(f"{BASE_POSITION} not found: run ../static/static_processing.py first")
     base = pd.read_csv(BASE_POSITION).iloc[0]
-    cfg = config.with_base_llh(base.lat, base.lon, base.height)
+    cfg = PPK_CONFIG.with_base_llh(base.lat, base.lon, base.height)
 
     pos_file = run_rnx2rtkp(
         DATA / "drone.obs", DATA / "reach_m2.26o", [DATA / "drone.nav", DATA / "reach_m2.26p"],
@@ -76,18 +51,17 @@ def main() -> None:
           f"{fixed.sdn.median() * 1e3:.1f} / {fixed.sde.median() * 1e3:.1f} / "
           f"{fixed.sdu.median() * 1e3:.1f}")  # fmt: skip
 
-    photos = read_mrk(DATA / "drone.mrk")
-    inside = photos[(photos.t >= pos.t.iloc[0]) & (photos.t <= pos.t.iloc[-1])]
-    at_photos = interpolate(pos, inside.t.map(lambda t: (t - GPS_EPOCH).total_seconds()).to_numpy())
-    at_photos.insert(0, "photo", inside.photo.to_numpy())
-    at_photos.drop(columns=["age", "gps_s"]).to_csv(OUT / "photo_positions.csv", index=False)
-    print(f"{len(at_photos)} photo positions -> {OUT / 'photo_positions.csv'}")
+    mrk = read_mrk(DATA / "drone.mrk")
+    events, skipped = build_events(pos, mrk, offsets=False)  # trajectory interpolated at the photos
+    write_pos(OUT / "drone_events.pos", events, read_header(pos_file))
+    events.drop(columns=["age", "gps_s"]).to_csv(OUT / "photo_positions.csv", index=False)
+    print(f"{len(events)} photo positions -> {OUT / 'photo_positions.csv'} ({len(skipped)} outside)")
 
     # DJI stores its own positions, computed against another base: a constant offset is expected
-    d = enu_diff(at_photos.lat, at_photos.lon, at_photos.h, inside.lat, inside.lon, inside.h)
+    d = compare_mrk(pos, mrk[~mrk["n"].isin(skipped)])[["dE", "dN", "dU"]]
     print("PPK - MRK [m]   mean / std")
-    for name, col in zip("ENU", d.T, strict=True):
-        print(f"  d{name}: {col.mean():+.3f} / {np.std(col):.3f}")
+    for name in d:
+        print(f"  {name}: {d[name].mean():+.3f} / {np.std(d[name]):.3f}")
 
 
 if __name__ == "__main__":

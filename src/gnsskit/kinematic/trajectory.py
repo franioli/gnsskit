@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+from numpy.typing import ArrayLike
 
-from ..refsys import GPS_EPOCH, enu_diff
+from ..refsys import GPS_EPOCH, enu_diff, radii
 from ..rtklib.pos import POS_COORD_COLS, POS_SD_COLS
 
 
@@ -82,3 +83,27 @@ def average(
             "sd_u": u.std(ddof=ddof),
         }
     return row
+
+
+def offset_llh(pos: pd.DataFrame, north: ArrayLike, east: ArrayLike, up: ArrayLike) -> pd.DataFrame:
+    """Copy of an llh table with every position moved by a local north, east, up offset [m].
+
+    Use it for a lever arm (e.g. antenna to camera) that is the same in the local frame
+    for all the epochs; the small-offset approximation is exact to well below 1 mm for offsets
+    of a few metres.
+
+    Args:
+        pos: Table with lat, lon [deg] and h [m] (e.g. `interpolate` output).
+        north: Offset(s) to the north [m], scalar or one per row.
+        east: Offset(s) to the east [m].
+        up: Offset(s) up [m].
+
+    Returns:
+        The shifted copy.
+    """
+    out = pos.copy()
+    rm, rn = radii(out["lat"], out["h"])
+    out["lat"] += np.degrees(np.asarray(north, float) / rm)
+    out["lon"] += np.degrees(np.asarray(east, float) / rn)
+    out["h"] += np.asarray(up, float)
+    return out

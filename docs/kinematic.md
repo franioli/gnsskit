@@ -25,6 +25,16 @@ at_events = interpolate(pos, gps_s)             # linear interpolation of the tr
 Times are seconds since the GPS epoch, as in the `gps_s` column of `read_pos`, which avoids
 week roll-over problems.
 
+## Offsetting positions
+
+```python
+from gnsskit import offset_llh
+
+camera = offset_llh(at_events, north, east, up)   # lever arm in metres, scalar or one per row
+```
+
+Use it to move antenna positions to the camera. For DJI drones see [dji.md](dji.md).
+
 ## Mean position over a window
 
 ```python

@@ -3,6 +3,8 @@ from pathlib import Path
 
 import pytest
 
+pytest_plugins = ["dji.dji_fixtures"]
+
 DATA = Path(__file__).parent / "data"
 
 LLH_COLS = (

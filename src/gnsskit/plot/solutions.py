@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 
 from ..refsys import ENUFrame
-from ..rtklib.pos import POS_SD_COLS, read_pos
+from ..rtklib.pos import POS_SD_COLS, Q_NAMES, read_pos
 from ._map import (
     GRID,
     INK,
@@ -30,14 +30,8 @@ if TYPE_CHECKING:
     from matplotlib.figure import Figure
 
 # RTKLIB solution quality (Q column) and its color, as in RTKPLOT
-QUALITY = {
-    1: ("fix", "#1baf7a"),
-    2: ("float", "#eda100"),
-    3: ("SBAS", "#e87ba4"),
-    4: ("DGPS", "#2a78d6"),
-    5: ("single", "#e34948"),
-    6: ("PPP", "#6250d6"),
-}
+_Q_COLORS = {1: "#1baf7a", 2: "#eda100", 3: "#e87ba4", 4: "#2a78d6", 5: "#e34948", 6: "#6250d6"}
+QUALITY = {q: (Q_NAMES[q], c) for q, c in _Q_COLORS.items()}
 
 
 # =============================================================================
@@ -249,9 +243,7 @@ def _pos_enu(
     if fmt == "llh":
         from ..refsys import llh_to_ecef
 
-        xyz = np.column_stack(
-            llh_to_ecef(pos["lat"].to_numpy(), pos["lon"].to_numpy(), pos["h"].to_numpy())
-        )
+        xyz = llh_to_ecef(pos["lat"].to_numpy(), pos["lon"].to_numpy(), pos["h"].to_numpy())
         sd_enu = np.abs(sd[:, [1, 0, 2]])  # sdn, sde, sdu -> e, n, u
     else:
         xyz = pos[["x", "y", "z"]].to_numpy(float)

@@ -20,6 +20,7 @@ import pandas as pd
 # =============================================================================
 
 GPS_EPOCH = pd.Timestamp("1980-01-06")
+SECONDS_PER_WEEK = 604800
 GPST_UTC_OFFSET_S = 18  # GPST - UTC leap seconds (valid since 2017)
 
 T = TypeVar("T", pd.Timestamp, pd.Series)

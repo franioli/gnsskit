@@ -22,6 +22,8 @@ POS_SD_COLS = {
     "xyz": ["sdx", "sdy", "sdz", "sdxy", "sdyz", "sdzx"],
     "enu": ["sde", "sdn", "sdu", "sden", "sdnu", "sdue"],
 }
+# Solution quality (Q column) names
+Q_NAMES = {1: "fix", 2: "float", 3: "SBAS", 4: "DGPS", 5: "single", 6: "PPP"}
 # First coordinate label in the .pos column header -> format
 POS_FORMAT_BY_HEADER = {
     "latitude(deg)": "llh",
@@ -156,3 +158,77 @@ def pos_covariance(row: pd.Series | Mapping[str, float], fmt: str = "xyz") -> np
     s1, s2, s3, s12, s23, s31 = (float(row[c]) for c in POS_SD_COLS[fmt])
     c12, c23, c31 = (np.sign(v) * v**2 for v in (s12, s23, s31))
     return np.array([[s1**2, c12, c31], [c12, s2**2, c23], [c31, c23, s3**2]])
+
+
+def write_pos(path: Path | str, pos: pd.DataFrame, header: Sequence[str] = ()) -> Path:
+    """Write an llh solution table as an RTKLIB .pos file (the counterpart of `read_pos`).
+
+    Epochs are written in the RTKLIB layout (`out-timeform=hms`, GPST, degrees); time is rounded
+    to the millisecond. Other columns of `pos` are ignored.
+
+    Args:
+        path: Output file.
+        pos: llh table as returned by `read_pos` or `kinematic.interpolate`.
+        header: `%` lines written first (e.g. from `read_header`).
+
+    Returns:
+        The path.
+
+    Raises:
+        ValueError: If `pos` is not in llh format.
+    """
+    if pos.attrs.get("format", "llh") != "llh":
+        raise ValueError("write_pos needs an llh table")
+    lines = list(header)
+    for r in pos.itertuples():
+        t = r.t.round("ms")  # round before splitting: 35.9996 s must not print as 35.000
+        lines.append(
+            f"{t:%Y/%m/%d %H:%M:%S}.{t.microsecond // 1000:03d}"
+            f"{r.lat:15.9f}{r.lon:15.9f}{r.h:11.4f}{int(r.Q):4d}{int(r.ns):4d}"
+            f"{r.sdn:9.4f}{r.sde:9.4f}{r.sdu:9.4f}{r.sdne:9.4f}{r.sdeu:9.4f}{r.sdun:9.4f}"
+            f"{r.age:8.2f}{r.ratio:7.1f}"
+        )
+    path = Path(path)
+    path.write_text("\n".join(lines) + "\n")
+    return path
+
+
+def pos_summary(pos: pd.DataFrame, max_gaps: int = 10) -> dict[str, object]:
+    """Quality statistics of a (kinematic) llh solution.
+
+    Args:
+        pos: llh table from `read_pos`, not empty.
+        max_gaps: Number of epoch gaps (> 1 s) listed in `gaps`.
+
+    Returns:
+        Dict with `n_epochs`, `start`, `end`, `q_counts` (Q -> epochs), `dt_median`, `dt_max`,
+        `n_gaps` (spacing > 1 s), `gaps` (first `max_gaps` as (time, spacing [s])), `fix_sd`
+        (sdn/sde/sdu -> (median, 95th percentile, max) [m] of the fixed epochs, absent without
+        fixed epochs), `ratio_median` and `ratio_min` (fixed epochs), `ns_min`, `ns_median` and
+        `age_hist` (base age rounded to 0.1 s -> epochs).
+    """
+    if pos.attrs.get("format", "llh") != "llh":
+        raise ValueError("pos_summary needs an llh table")
+    dt = np.diff(pos["gps_s"].to_numpy())
+    out: dict[str, object] = {
+        "n_epochs": len(pos),
+        "start": pos["t"].iloc[0],
+        "end": pos["t"].iloc[-1],
+        "q_counts": {int(q): int(c) for q, c in pos["Q"].value_counts().sort_index().items()},
+        "dt_median": float(np.median(dt)) if len(dt) else float("nan"),
+        "dt_max": float(dt.max()) if len(dt) else float("nan"),
+        "n_gaps": int((dt > 1).sum()),
+        "gaps": [(pos["t"].iloc[i], float(dt[i])) for i in np.where(dt > 1)[0][:max_gaps]],
+        "ns_min": int(pos["ns"].min()),
+        "ns_median": float(pos["ns"].median()),
+        "age_hist": {float(k): int(v) for k, v in pos["age"].round(1).value_counts().sort_index().items()},
+    }
+    fix = pos[pos["Q"] == 1]
+    if len(fix):
+        out["fix_sd"] = {
+            c: tuple(float(v) for v in np.percentile(fix[c], [50, 95, 100]))
+            for c in ("sdn", "sde", "sdu")
+        }
+        out["ratio_median"] = float(fix["ratio"].median())
+        out["ratio_min"] = float(fix["ratio"].min())
+    return out
