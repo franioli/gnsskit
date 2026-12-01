@@ -3,15 +3,18 @@
 Usage:
     python prepare_data.py emlid RAW_DIR [OUT_DIR]
     python prepare_data.py stonex RAW_DIR [OUT_DIR]
+    python prepare_data.py antex IGS20_ATX [OUT_FILE]
 
 RAW_DIR is a dataset folder with `project/`, `rover/`, `base/` (and for Emlid `reference/`), as in
 the README of the example. Only what `stopgo` needs is kept:
 
-- RINEX observations: the occupation windows only (plus a few seconds), decimated, GPS and Galileo
-  only (`SYSTEMS`);
-- navigation files: the broadcast messages of the two systems around the survey;
+- the points with a usable coordinate (`EMLID_POINTS`, `STONEX_POINTS`);
+- RINEX observations: the occupation windows only (plus a second), at the raw 1 s rate, GPS, Galileo and
+  BeiDou, code and phase of the two frequencies RTKLIB uses by default (`SYSTEMS`, `BANDS`);
+- navigation files: the broadcast messages of those systems around the survey;
 - the `.pos` trajectory: the windows at 1 Hz;
-- the Stonex project: the two tables `stopgo` reads.
+- the Stonex project: the two tables `stopgo` reads;
+- the receiver antenna calibrations of the three antennas from the full IGS20 ANTEX file (`antex`).
 """
 
 from __future__ import annotations
@@ -45,6 +48,24 @@ BANDS = {
 }  # l1+l2 per system: L1/L2, E1/E5b, B1I/B2I (B1I is band 1 in RINEX 3.02, 2 in 3.04)
 SOLUTION_INTERVAL = 1.0  # s, kinematic .pos
 EMLID_POINTS = ["1001", "1003", "1004", "1005"]  # of the 7 points: fixed, float and a 2-minute one
+STONEX_POINTS = [
+    "1001",
+    "1008",
+]  # of the 4: the only ones with a fixed static or kinematic solution
+ANTENNAS = [
+    "STXSA1200       STXR",
+    "STXS999         NONE",
+    "EML_REACH_RS2+  NONE",
+]  # base, 2 rovers
+ANTEX_FREQUENCIES = (
+    "G01",
+    "G02",
+    "E01",
+    "E07",
+    "C01",
+    "C02",
+    "C07",
+)  # l1+l2 of GPS, Galileo, BeiDou
 
 
 def merge_windows(
@@ -160,8 +181,8 @@ def trim_pos(src: Path, dst: Path, spans: list[tuple[pd.Timestamp, pd.Timestamp]
     return write_pos(dst, keep, read_header(src))
 
 
-def reduce_project(src: Path, dst: Path) -> Path:
-    """Copy of a Stonex Cube-a project with only the tables `stopgo` reads (Point, GPSBackup)."""
+def reduce_project(src: Path, dst: Path, points: list[str]) -> Path:
+    """Copy of a Stonex Cube-a project with the given points and only the tables `stopgo` reads."""
     dst.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy(src, dst)
     con = sqlite3.connect(dst)
@@ -169,6 +190,12 @@ def reduce_project(src: Path, dst: Path) -> Path:
     for (name,) in con.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall():
         if name not in keep and not name.startswith("sqlite_"):
             con.execute(f"DROP TABLE [{name}]")
+    marks = ",".join("?" * len(points))
+    con.execute(
+        f"DELETE FROM GPSBackup WHERE ID NOT IN (SELECT GPSID FROM Point WHERE NAME IN ({marks}))",
+        points,
+    )
+    con.execute(f"DELETE FROM Point WHERE NAME NOT IN ({marks})", points)
     con.commit()
     con.execute("VACUUM")
     con.close()
@@ -222,13 +249,48 @@ def emlid(raw: Path, out: Path) -> None:
 
 def stonex(raw: Path, out: Path) -> None:
     rover, base = raw / "rover", raw / "base"
-    reduce_project(raw / "project" / "ventina_20260906.PD", out / "project" / "ventina_20260906.PD")
-    prepare(raw, out, raw / "project" / "ventina_20260906.PD", rover / "01482491.26O",
+    survey = reduce_project(
+        raw / "project" / "ventina_20260906.PD",
+        out / "project" / "ventina_20260906.PD",
+        STONEX_POINTS,
+    )
+    prepare(raw, out, survey, rover / "01482491.26O",
             base / "sonp249g00.26o", base_navs(base, "sonp249g00", "26"),
             rover / "01482491.pos")  # fmt: skip
 
 
+def antex(src: Path, dst: Path) -> None:
+    """Calibrations of `ANTENNAS` from a full ANTEX file, with the `ANTEX_FREQUENCIES` only."""
+    lines = src.read_text().splitlines(keepends=True)
+    out = lines[: next(i for i, ln in enumerate(lines) if "END OF HEADER" in ln) + 1]
+    i = 0
+    while i < len(lines):
+        if "START OF ANTENNA" in lines[i]:
+            j = next(k for k in range(i, len(lines)) if "END OF ANTENNA" in lines[k])
+            if lines[i + 1][:20] in ANTENNAS:
+                block, k = lines[i : j + 1], 0
+                while k < len(block):  # drop the frequencies that are not used
+                    if (
+                        "START OF FREQUENCY" in block[k]
+                        and block[k].split()[0] not in ANTEX_FREQUENCIES
+                    ):
+                        end = next(
+                            m for m in range(k, len(block)) if "END OF FREQUENCY" in block[m]
+                        )
+                        del block[k : end + 1]
+                    else:
+                        k += 1
+                out += block
+            i = j
+        i += 1
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    dst.write_text("".join(out))
+
+
 if __name__ == "__main__":
     name, raw = sys.argv[1], Path(sys.argv[2])
-    out = Path(sys.argv[3]) if len(sys.argv) > 3 else HERE / "data" / name
-    {"emlid": emlid, "stonex": stonex}[name](raw, out)
+    if name == "antex":
+        antex(raw, Path(sys.argv[3]) if len(sys.argv) > 3 else HERE / "data" / "antex.atx")
+    else:
+        out = Path(sys.argv[3]) if len(sys.argv) > 3 else HERE / "data" / name
+        {"emlid": emlid, "stonex": stonex}[name](raw, out)

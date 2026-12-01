@@ -31,6 +31,9 @@ from gnsskit.stopgo import (
 HERE = Path(__file__).parent
 DATA = HERE / "data" / "emlid"
 OUT = HERE / "output"
+ANTEX = HERE / "data" / "antex.atx"  # receiver antenna calibrations (IGS20)
+ROVER_ANTENNA = "EML_REACH_RS2+  NONE"
+BASE_ANTENNA = "STXSA1200       STXR"  # SONP
 
 
 def ground_points(res: pd.DataFrame) -> pd.DataFrame:
@@ -57,7 +60,9 @@ def main() -> None:
     nav = [DATA / "rover" / "Reach_raw_20250914092007.25P"] + [
         DATA / "base" / f"sonp257j00.25{s}" for s in "nlf"
     ]
-    config = STATIC_CONFIG.with_base_llh(*header_llh(base))
+    config = STATIC_CONFIG.with_base_llh(*header_llh(base)).updated(
+        rcvantfile=ANTEX, rcv_pcv=True, rover_anttype=ROVER_ANTENNA, base_anttype=BASE_ANTENNA
+    )  # antenna phase-centre variations, in the static solutions only
     rover = DATA / "rover" / "Reach_raw_20250914092007.25O"
     static = add_ground_and_checks(process_static(windows, [rover], base, nav, config), windows)
 

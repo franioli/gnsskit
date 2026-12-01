@@ -33,6 +33,9 @@ from gnsskit.stopgo import (
 HERE = Path(__file__).parent
 DATA = HERE / "data" / "stonex"
 OUT = HERE / "output"
+ANTEX = HERE / "data" / "antex.atx"  # receiver antenna calibrations (IGS20)
+ROVER_ANTENNA = "STXS999         NONE"
+BASE_ANTENNA = "STXSA1200       STXR"  # SONP
 
 
 def ground_points(res: pd.DataFrame) -> pd.DataFrame:
@@ -57,7 +60,9 @@ def main() -> None:
     # static solution of each window, against the base (its position is in the RINEX header)
     base = DATA / "base" / "sonp249g00.26o"
     nav = [DATA / "base" / f"sonp249g00.26{s}" for s in "nlf"]
-    config = STATIC_CONFIG.with_base_llh(*header_llh(base))
+    config = STATIC_CONFIG.with_base_llh(*header_llh(base)).updated(
+        rcvantfile=ANTEX, rcv_pcv=True, rover_anttype=ROVER_ANTENNA, base_anttype=BASE_ANTENNA
+    )  # antenna phase-centre variations, in the static solutions only
     rover = DATA / "rover" / "01482491.26O"
     static = add_ground_and_checks(process_static(windows, [rover], base, nav, config), windows)
 
