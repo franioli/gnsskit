@@ -260,7 +260,7 @@ def plot_vs_mrk(ev: pd.DataFrame, out: Path | str):
         from matplotlib.backends.backend_agg import FigureCanvasAgg
         from matplotlib.figure import Figure
     except ImportError as e:  # pragma: no cover
-        raise ImportError("plot_vs_mrk needs matplotlib: pip install 'gnsskit[plot]'") from e
+        raise ImportError("plot_vs_mrk needs matplotlib: pip install matplotlib") from e
     fig = Figure(figsize=(9, 4))
     FigureCanvasAgg(fig)
     ax = fig.subplots()
@@ -289,7 +289,7 @@ def run_qc(pos: pd.DataFrame, mrk: pd.DataFrame | None, out_dir: Path, name: str
             plot_vs_mrk(ev, f"{stem}_vs_mrk.png")
         lines += ["", f"plots written: {stem}_*.png"]
     except ImportError:
-        lines += ["", "matplotlib not installed: plots skipped (pip install 'gnsskit[plot]')"]
+        lines += ["", "matplotlib not installed: plots skipped (pip install matplotlib)"]
     text = "\n".join(lines)
     Path(f"{stem}.txt").write_text(text + "\n")
     return text

@@ -45,7 +45,7 @@ def plot_visibility(
         from matplotlib.figure import Figure
         from matplotlib.lines import Line2D
     except ImportError as e:  # pragma: no cover
-        raise ImportError("plot_visibility needs matplotlib: pip install 'gnsskit[plot]'") from e
+        raise ImportError("plot_visibility needs matplotlib: pip install matplotlib") from e
 
     visibility = []
     for path in obs_files:

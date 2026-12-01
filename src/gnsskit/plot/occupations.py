@@ -115,7 +115,7 @@ def plot_occupations(
         from matplotlib.lines import Line2D
         from matplotlib.transforms import offset_copy
     except ImportError as e:  # pragma: no cover
-        raise ImportError("plot_occupations needs matplotlib: pip install 'gnsskit[plot]'") from e
+        raise ImportError("plot_occupations needs matplotlib: pip install matplotlib") from e
 
     occ = occupations.dropna(subset=["x", "y", "z"]).reset_index(drop=True).copy()
     if occ.empty:

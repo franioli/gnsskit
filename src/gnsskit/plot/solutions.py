@@ -114,7 +114,7 @@ def plot_baselines(
         from matplotlib.patches import Ellipse
         from matplotlib.transforms import offset_copy
     except ImportError as e:  # pragma: no cover
-        raise ImportError("plot_baselines needs matplotlib: pip install 'gnsskit[plot]'") from e
+        raise ImportError("plot_baselines needs matplotlib: pip install matplotlib") from e
 
     if not fixed:
         raise ValueError("plot_baselines needs at least one fixed point")
@@ -308,7 +308,7 @@ def plot_pos(
         from matplotlib.figure import Figure
         from matplotlib.lines import Line2D
     except ImportError as e:  # pragma: no cover
-        raise ImportError("plot_pos needs matplotlib: pip install 'gnsskit[plot]'") from e
+        raise ImportError("plot_pos needs matplotlib: pip install matplotlib") from e
 
     if not isinstance(pos, pd.DataFrame):
         pos = read_pos(pos)

@@ -19,12 +19,12 @@ classifiers = [
     "Typing :: Typed",
 ]
 requires-python = ">=3.10"
-dependencies = ["numpy", "pandas>=2"]
+dependencies = ["numpy", "pandas>=2", "matplotlib"]
 
 [project.optional-dependencies]
+# Only the static network adjustment needs more than the core (exiftool, for DJI image tags, is an external program)
 network = ["scipy", "pyproj"]
-plot = ["matplotlib"]
-all = ["scipy", "pyproj", "matplotlib"]  # every extra above
+all = ["scipy", "pyproj"]  # every extra above
 
 [project.scripts]
 djippk = "gnsskit.dji.cli:main"
@@ -37,7 +37,7 @@ Repository = "https://github.com/franioli/gnsskit"
 Issues = "https://github.com/franioli/gnsskit/issues"
 
 [dependency-groups]
-dev = ["pytest", "ruff", "scipy", "pyproj", "matplotlib", "pillow"]
+dev = ["pytest", "ruff", "scipy", "pyproj", "pillow"]
 
 [build-system]
 requires = ["uv_build>=0.12.23,<0.13.0"]
