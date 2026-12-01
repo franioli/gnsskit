@@ -109,7 +109,7 @@ print(coordinate_table(adj))
 - [scripts/](https://github.com/franioli/gnsskit/tree/main/scripts): command-line tools for RINEX
   statistics, occupation maps and trimming.
 - [example/](https://github.com/franioli/gnsskit/tree/main/example): complete worked examples
-  (static, kinematic, static network with data).
+  (static, kinematic, stop-and-go, static network with data).
 
 ## Contributing
 

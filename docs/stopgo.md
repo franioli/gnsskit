@@ -3,7 +3,7 @@
 Per-point coordinates from a stop-and-go GNSS survey (Stonex Cube-a or Emlid Flow projects), with the
 command `stopgo` or the Python API below. RTKLIB options and tools are explained in
 [rtklib-guide.md](rtklib-guide.md). No extra Python dependencies; `static` needs `rnx2rtkp`.
-Sample datasets for each receiver are in the archived [stopgo](https://github.com/franioli/stopgo) repository.
+A worked example with data (Emlid and Stonex surveys) is [example/stopgo](../example/stopgo/README.md); the full sample datasets are in the archived [stopgo](https://github.com/franioli/stopgo) repository.
 
 ## Workflow
 
