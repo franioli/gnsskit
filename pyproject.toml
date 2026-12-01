@@ -1,6 +1,6 @@
 [project]
 name = "gnsskit"
-version = "0.8.0"
+version = "0.9.0"
 description = "RTKLIB-based GNSS post-processing toolkit: RINEX tools, RTKLIB wrappers, static baselines and network adjustment, kinematic trajectories, DJI drone PPK and geotagging, stop-and-go surveys"
 readme = "README.md"
 license = "MIT"
