@@ -23,10 +23,8 @@ Command-line tools are in [../scripts](../scripts/README.md) and a complete work
 ## Install
 
 ```sh
-pip install gnsskit              # numpy, pandas: RINEX tools, .pos reading, baselines, closures
+pip install gnsskit              # numpy, pandas, matplotlib: RINEX, RTKLIB, baselines, kinematic, plots, DJI, stopgo
 pip install 'gnsskit[network]'   # + scipy, pyproj: network adjustment, UTM tables
-pip install 'gnsskit[plot]'      # + matplotlib: plots
-pip install 'gnsskit[all]'       # everything
 ```
 
 `rnx2rtkp` ([RTKLIB demo5](https://github.com/rtklibexplorer/RTKLIB)) is needed only to run

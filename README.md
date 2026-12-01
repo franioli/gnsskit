@@ -13,19 +13,33 @@ networks, kinematic trajectories, DJI drone PPK with image geotagging and stop-a
 - **Static**: baselines with covariance, loop closures, least-squares network adjustment.
 - **Stop-and-go** (`gnsskit.stopgo`, command `stopgo`): per-point coordinates from Stonex Cube-a and Emlid Flow surveys, by static RTKLIB solutions or by averaging a kinematic trajectory.
 - **Kinematic**: trajectory interpolation, averaging and offsetting.
-- **DJI drones** (`gnsskit.dji`, command `djippk`): PPK of RTK drone flights, per-photo positions, Metashape reference file and EXIF/XMP geotagging (EXIF needs [exiftool](https://exiftool.org)).
+- **DJI drones** (`gnsskit.dji`, command `djippk`): PPK of RTK drone flights, per-photo positions, Metashape reference file and EXIF/XMP geotagging (writing image tags needs [exiftool](https://exiftool.org), [installed separately](#exiftool-dji-image-tags-only)).
 - **Reference systems and plots**: GPST/UTC, ECEF/geodetic/ENU; visibility, occupation, baseline and `.pos` plots.
 - **Export**: MOVE3, StarNet, SINEX, GeoJSON, Metashape.
+
+## Modules
+
+Plain functions around pandas DataFrames, one subpackage per task (a guide for each is in [docs/](docs/README.md)):
+
+| Module | Purpose |
+|---|---|
+| `gnsskit.rtklib` | `RtkConfig` (typed options), `run_rnx2rtkp`, `read_pos` / `write_pos`: the base of everything else |
+| `gnsskit.rinex` | Inspect, trim and decimate RINEX files, visibility, survey occupations |
+| `gnsskit.static` | Static baselines with covariance, loop closures, least-squares network adjustment |
+| `gnsskit.kinematic` | Sample, average and offset a moving-rover trajectory |
+| `gnsskit.dji` | DJI RTK drones: PPK, per-photo positions, geotagging (command `djippk`) |
+| `gnsskit.stopgo` | Stop-and-go surveys from Stonex and Emlid projects (command `stopgo`) |
+| `gnsskit.refsys` | GPST/UTC, ECEF / geodetic / local ENU |
+| `gnsskit.plot` | Visibility, occupation, baseline and `.pos` plots |
+| `gnsskit.interop` | MOVE3, StarNet, SINEX, GeoJSON and Metashape files |
 
 ## Install
 
 With [uv](https://docs.astral.sh/uv/) (recommended), in your project:
 
 ```sh
-uv add gnsskit                  # library
-uv add "gnsskit[network]"       # + network adjustment (scipy, pyproj)
-uv add "gnsskit[network,plot]"  # + visibility plots and occupation maps (matplotlib)
-uv add "gnsskit[all]"           # every extra
+uv add gnsskit                  # everything except the network adjustment (numpy, pandas, matplotlib)
+uv add "gnsskit[network]"       # + static network adjustment (scipy, pyproj)
 uv add git+https://github.com/franioli/gnsskit   # development version
 ```
 
@@ -35,7 +49,7 @@ With pip:
 
 ```sh
 pip install gnsskit
-pip install "gnsskit[all]"   # with every extra
+pip install "gnsskit[network]"   # with the network adjustment (scipy, pyproj)
 ```
 
 ### RTKLIB (required separately)
@@ -57,6 +71,19 @@ recommended; gnsskit is developed with `rnx2rtkp ver.EX 2.5.1`.
 Check it with `rnx2rtkp -?`. If it is missing, `run_rnx2rtkp` raises an error with these
 instructions. The rest of gnsskit (RINEX tools, `read_pos`, loop closures, network adjustment,
 reference systems) is pure Python and works without RTKLIB, e.g. on baselines computed elsewhere.
+
+### exiftool (DJI image tags only)
+
+`gnsskit.dji` computes the trajectory and the per-photo positions without it, but **writing GPS tags into
+the images** (`djippk geotag --exif`, `write_exif`) and reading the XMP exposure times need the external program
+[exiftool](https://exiftool.org), which `pip`/`uv` do not install. See the
+[installation guide](https://exiftool.org/install.html); in short:
+
+- **Windows**: download the Windows executable from exiftool.org and put `exiftool.exe` on your `PATH`.
+- **macOS**: `brew install exiftool`
+- **Linux**: `sudo apt install libimage-exiftool-perl` (Debian/Ubuntu)
+
+Check it with `exiftool -ver`. Without it, `djippk geotag` still writes the Metashape reference file and matches images by file name.
 
 ## Example
 

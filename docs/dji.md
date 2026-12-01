@@ -4,7 +4,7 @@ PPK of the GNSS receiver of a DJI RTK drone (Mavic 3E, Matrice, ...) against a b
 positions from the MRK file, and image geotagging. The trajectory is computed with
 `RtkConfig` / `run_rnx2rtkp` ([rtklib.md](rtklib.md)) and sampled with `interpolate` /
 `offset_llh` ([kinematic.md](kinematic.md)); `gnsskit.dji` adds only what is DJI-specific.
-No extra Python dependencies; plots need the `plot` extra and image tags need the external
+No extra Python dependencies; the QC plots use matplotlib, which is a core dependency and image tags need the external
 program [exiftool](https://exiftool.org). A worked example is
 [example/kinematic](../example/kinematic/README.md).
 
