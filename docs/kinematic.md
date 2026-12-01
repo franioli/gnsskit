@@ -43,3 +43,5 @@ average(pos, start, end, fix_only=True)
 ```
 
 Use it for a stop of a stop-and-go survey (`pos` must be in llh format).
+
+The `stopgo` command and `extract_from_trajectory` ([stopgo.md](stopgo.md)) call it once per occupation window.

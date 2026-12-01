@@ -1,8 +1,7 @@
 # gnsskit
 
 Tools for post-processing GNSS data with [RTKLIB](https://www.rtklib.com/) `rnx2rtkp`: static baselines and
-networks, kinematic trajectories and DJI drone PPK with image geotagging. Also used by
-[stopgo](https://github.com/franioli/stopgo) (stop-and-go surveys).
+networks, kinematic trajectories, DJI drone PPK with image geotagging and stop-and-go surveys.
 
 > [!IMPORTANT]
 > **RTKLIB is not included and must be installed separately.** gnsskit runs the RTKLIB
@@ -12,6 +11,7 @@ networks, kinematic trajectories and DJI drone PPK with image geotagging. Also u
 - **RTKLIB**: typed `RtkConfig`, `run_rnx2rtkp`, `read_pos`.
 - **RINEX**: inspect, trim and decimate observation files; survey occupations.
 - **Static**: baselines with covariance, loop closures, least-squares network adjustment.
+- **Stop-and-go** (`gnsskit.stopgo`, command `stopgo`): per-point coordinates from Stonex Cube-a and Emlid Flow surveys, by static RTKLIB solutions or by averaging a kinematic trajectory.
 - **Kinematic**: trajectory interpolation, averaging and offsetting.
 - **DJI drones** (`gnsskit.dji`, command `djippk`): PPK of RTK drone flights, per-photo positions, Metashape reference file and EXIF/XMP geotagging (EXIF needs [exiftool](https://exiftool.org)).
 - **Reference systems and plots**: GPST/UTC, ECEF/geodetic/ENU; visibility, occupation, baseline and `.pos` plots.
@@ -78,7 +78,7 @@ print(coordinate_table(adj))
 ## Documentation
 
 - [docs/](https://github.com/franioli/gnsskit/tree/main/docs): one short guide per module (RINEX,
-  RTKLIB, static baselines and adjustment, kinematic, DJI drones, reference systems, plots, export).
+  RTKLIB, static baselines and adjustment, kinematic, DJI drones, stop-and-go, reference systems, plots, export).
 - [scripts/](https://github.com/franioli/gnsskit/tree/main/scripts): command-line tools for RINEX
   statistics, occupation maps and trimming.
 - [example/](https://github.com/franioli/gnsskit/tree/main/example): complete worked examples

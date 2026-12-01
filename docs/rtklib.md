@@ -46,6 +46,8 @@ It returns the `.pos` path (RTKLIB also writes `*_events.pos`). If `rnx2rtkp` is
 `PATH`, the error says how to install it. For baselines use `process_baseline`
 ([static.md](static.md)), which also extracts the result.
 
+For choosing the options see the [RTKLIB guide](rtklib-guide.md).
+
 ## Reading
 
 ```python

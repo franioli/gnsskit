@@ -133,9 +133,7 @@ def read_trajectory(path: Path | str) -> pd.DataFrame:
     Raises:
         ValueError: If the file is not in llh format or has only a header.
     """
-    pos = read_pos(path)
-    if pos.attrs["format"] != "llh":
-        raise ValueError(f"{path}: need out-solformat=llh, got {pos.attrs['format']}")
+    pos = read_pos(path, fmt="llh")
     if pos.empty:
         raise ValueError(
             f"{path} has no data lines (no solution epochs, only a header). "

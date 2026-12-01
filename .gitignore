@@ -71,3 +71,6 @@ docs/_build/
 example/network/baselines/
 example/_tmp
 *output/
+
+# Local scratch space (not tracked)
+sandbox/

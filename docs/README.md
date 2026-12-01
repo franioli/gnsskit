@@ -10,6 +10,8 @@ docstring with its arguments (`help(gnsskit.read_pos)`).
 | [rtklib.md](rtklib.md) | RTKLIB options, running `rnx2rtkp`, reading `.pos` files | `RtkConfig`, `run_rnx2rtkp`, `read_pos` |
 | [static.md](static.md) | Static baselines, loop closures, network adjustment | `process_baseline`, `loop_closures`, `adjust_network` |
 | [kinematic.md](kinematic.md) | Trajectories: interpolation at given times, averages | `interpolate`, `average`, `offset_llh` |
+| [stopgo.md](stopgo.md) | Stop-and-go surveys from Stonex / Emlid projects, `stopgo` CLI | `read_survey`, `process_static`, `extract_from_trajectory` |
+| [rtklib-guide.md](rtklib-guide.md) | Guide to RTKLIB options, AR ratio, `convbin`, `str2str` | - |
 | [dji.md](dji.md) | DJI drone PPK, per-photo positions, image geotagging, `djippk` CLI | `read_mrk`, `build_events`, `write_exif` |
 | [refsys.md](refsys.md) | Time systems, ECEF / geodetic / local ENU | `to_gpst`, `ENUFrame`, `ecef_to_llh` |
 | [plot.md](plot.md) | Visibility, occupation, baseline and `.pos` plots | `plot_visibility`, `plot_baselines`, `plot_pos` |

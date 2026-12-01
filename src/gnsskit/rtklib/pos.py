@@ -59,7 +59,9 @@ def _pos_header(path: Path) -> tuple[str, str]:
 
 
 def read_pos(
-    paths: Path | str | Sequence[Path | str], leap_s: int = GPST_UTC_OFFSET_S
+    paths: Path | str | Sequence[Path | str],
+    leap_s: int = GPST_UTC_OFFSET_S,
+    fmt: str | None = None,
 ) -> pd.DataFrame:
     """Read one or more RTKLIB .pos files into a time-sorted DataFrame.
 
@@ -71,20 +73,24 @@ def read_pos(
     Args:
         paths: One .pos file or a sequence of them.
         leap_s: GPST - UTC [s], used to shift UTC files to GPST.
+        fmt: Required coordinate format ("llh", "xyz" or "enu"); None accepts any.
 
     Returns:
         DataFrame with the coordinates, Q, ns, the covariance columns, age and ratio, plus
         `t` (GPST timestamp) and `gps_s` (seconds since the GPS epoch). May be empty.
 
     Raises:
-        ValueError: If the files mix coordinate formats, or use dms or JST.
+        ValueError: If the files mix coordinate formats, use dms or JST, or are not in `fmt`.
     """
     files = [Path(paths)] if isinstance(paths, (str, Path)) else [Path(p) for p in paths]
     headers = {p: _pos_header(p) for p in files}
-    formats = {fmt for _, fmt in headers.values()}
+    formats = {f for _, f in headers.values()}
     if len(formats) > 1:
         raise ValueError(f"cannot mix .pos coordinate formats: {sorted(formats)}")
-    fmt = formats.pop() if formats else "llh"
+    found = formats.pop() if formats else "llh"
+    if fmt is not None and found != fmt and headers:
+        raise ValueError(f"{paths}: {found} .pos files are not supported here, need {fmt}")
+    fmt = found
     names = [
         "date", "time", *POS_COORD_COLS[fmt], "Q", "ns", *POS_SD_COLS[fmt], "age", "ratio"
     ]  # fmt: skip

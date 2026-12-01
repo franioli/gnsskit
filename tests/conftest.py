@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-pytest_plugins = ["dji.dji_fixtures"]
+pytest_plugins = ["dji.dji_fixtures", "stopgo.stopgo_fixtures"]
 
 DATA = Path(__file__).parent / "data"
 
